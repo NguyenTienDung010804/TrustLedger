@@ -1,5 +1,7 @@
 # TrustLedger
 
+
+**Dùng thử:** https://trust-ledger-coral.vercel.app
 Sổ sách số và hộ chiếu tín dụng cho hộ kinh doanh Việt Nam. Chủ hộ chia sẻ hồ sơ cho ngân hàng bằng quyền có thời hạn (≤ 180 ngày) và thu hồi được bất cứ lúc nào.
 
 - **Cổng Hộ kinh doanh:** tổng quan dòng tiền, nhập sao kê/hóa đơn/ảnh, giao dịch, dự báo, sức khỏe tài chính, độ tin cậy dữ liệu, hộ chiếu tín dụng, sổ S1a/S2a, chia sẻ dữ liệu, trợ lý AI.
