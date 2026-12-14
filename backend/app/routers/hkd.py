@@ -1,3 +1,4 @@
+import os
 import json
 from datetime import datetime, timedelta
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
@@ -17,10 +18,10 @@ router = APIRouter()
 @router.get("/health")
 def health(cred: HTTPAuthorizationCredentials = Depends(bearer), db: Session = Depends(get_db)):
     if not cred:
-        return {"status": "ok", "db": engine.dialect.name}
+        return {"status": "ok", "db": engine.dialect.name, "boot_error": os.getenv("BOOT_ERROR")}
     u = current_user(cred, db)
     if u.role != "hkd":
-        return {"status": "ok", "db": engine.dialect.name}
+        return {"status": "ok", "db": engine.dialect.name, "boot_error": os.getenv("BOOT_ERROR")}
     return {**A.health(db, u.business_id), "status": "ok"}
 
 

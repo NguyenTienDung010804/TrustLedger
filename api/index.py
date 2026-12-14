@@ -6,7 +6,11 @@ from app.main import app  # noqa: E402
 from app.db import Base, engine, SessionLocal, ensure_schema  # noqa: E402
 from app.seed import seed  # noqa: E402
 
-ensure_schema()
-Base.metadata.create_all(engine)
-with SessionLocal() as _db:
-    seed(_db)
+try:
+    ensure_schema()
+    Base.metadata.create_all(engine)
+    with SessionLocal() as _db:
+        seed(_db)
+except Exception as e:  # không làm sập function; /health sẽ báo lỗi (đã che mật khẩu)
+    import re
+    os.environ["BOOT_ERROR"] = re.sub(r"://[^@]*@", "://***@", f"{type(e).__name__}: {e}")[:400]

@@ -4,7 +4,8 @@ from datetime import date, datetime, timedelta
 from .models import Bank, Business, User, Transaction, Consent, AuditLog
 from .security import hash_pw
 from .services.classifier import classify
-from .services.anomaly import recompute
+from .services.anomaly import mad_flags
+from sqlalchemy import insert
 
 PW = "Demo1234"
 
@@ -31,10 +32,10 @@ def gen(db, key, p, bid, rnd):
     rows = []
 
     def add(d, amt, direction, desc, cp="", src=None):
-        rows.append(Transaction(business_id=bid, date=d, amount=int(round(amt / 1000) * 1000), direction=direction, description=desc,
-                                counterparty=cp, category=classify(desc, direction), category_by="rule",
-                                source_kind=src or rnd.choices(["bank", "file", "photo"], [0.8, 0.14, 0.06])[0],
-                                dedup_key=f"seed|{len(rows)}"))
+        rows.append(dict(business_id=bid, date=d, amount=int(round(amt / 1000) * 1000), direction=direction, description=desc,
+                         counterparty=cp, category=classify(desc, direction), category_by="rule",
+                         source_kind=src or rnd.choices(["bank", "file", "photo"], [0.8, 0.14, 0.06])[0],
+                         dedup_key=f"seed|{len(rows)}", is_anomaly=False))
 
     d = start
     while d <= today:
@@ -66,9 +67,12 @@ def gen(db, key, p, bid, rnd):
     for _ in range(3):
         dd = today - timedelta(days=rnd.randint(5, 300))
         add(dd, p["daily"][1] * rnd.uniform(9, 14), rnd.choice(["in", "out"]), "Giao dịch lớn bất thường", "Không rõ", "photo")
-    db.add_all(rows)
-    db.flush()
-    recompute(db, bid)
+    # Đánh dấu bất thường trong bộ nhớ rồi chèn 1 lệnh hàng loạt (nhanh qua mạng tới Postgres)
+    for dr in ("in", "out"):
+        sub = [r for r in rows if r["direction"] == dr]
+        for r, f in zip(sub, mad_flags([float(x["amount"]) for x in sub])):
+            r["is_anomaly"] = f
+    db.execute(insert(Transaction), rows)
 
 
 def seed(db):
