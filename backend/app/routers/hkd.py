@@ -5,7 +5,7 @@ from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
-from ..db import get_db
+from ..db import engine, get_db
 from ..models import Transaction, Consent, Bank, AuditLog, User
 from ..security import current_hkd, bearer, current_user
 from ..services import analytics as A, ingest as I, ai
@@ -17,10 +17,10 @@ router = APIRouter()
 @router.get("/health")
 def health(cred: HTTPAuthorizationCredentials = Depends(bearer), db: Session = Depends(get_db)):
     if not cred:
-        return {"status": "ok"}
+        return {"status": "ok", "db": engine.dialect.name}
     u = current_user(cred, db)
     if u.role != "hkd":
-        return {"status": "ok"}
+        return {"status": "ok", "db": engine.dialect.name}
     return {**A.health(db, u.business_id), "status": "ok"}
 
 
