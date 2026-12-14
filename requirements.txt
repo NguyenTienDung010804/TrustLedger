@@ -1,0 +1,10 @@
+fastapi
+uvicorn
+sqlalchemy
+pydantic
+pyjwt
+bcrypt
+python-multipart
+openpyxl
+anthropic
+python-dotenv
