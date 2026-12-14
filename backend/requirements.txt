@@ -10,3 +10,4 @@ anthropic
 python-dotenv
 pytest
 httpx
+psycopg[binary]
