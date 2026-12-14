@@ -9,10 +9,14 @@ from .routers import auth, hkd, bank
 
 @asynccontextmanager
 async def lifespan(app):
-    ensure_schema()
-    Base.metadata.create_all(engine)
-    with SessionLocal() as db:
-        seed(db)
+    try:
+        ensure_schema()
+        Base.metadata.create_all(engine)
+        with SessionLocal() as db:
+            seed(db)
+    except Exception as e:  # không làm sập app; /api/v1/health báo lỗi (đã che mật khẩu)
+        import os, re
+        os.environ["BOOT_ERROR"] = re.sub(r"://[^@]*@", "://***@", f"{type(e).__name__}: {e}")[:400]
     yield
 
 
