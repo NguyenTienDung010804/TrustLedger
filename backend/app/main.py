@@ -1,7 +1,7 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from .db import Base, engine, SessionLocal
+from .db import Base, engine, SessionLocal, ensure_schema
 from . import models  # noqa
 from .seed import seed
 from .routers import auth, hkd, bank
@@ -9,6 +9,7 @@ from .routers import auth, hkd, bank
 
 @asynccontextmanager
 async def lifespan(app):
+    ensure_schema()
     Base.metadata.create_all(engine)
     with SessionLocal() as db:
         seed(db)

@@ -1,7 +1,7 @@
 import os
 from pathlib import Path
 from dotenv import load_dotenv
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, MetaData, text
 from sqlalchemy.orm import sessionmaker, DeclarativeBase
 
 BASE = Path(__file__).resolve().parent.parent
@@ -20,8 +20,18 @@ else:
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
+# Postgres: đặt mọi bảng vào schema riêng (mặc định "trustledger") để dùng chung project Supabase an toàn
+SCHEMA = None if DATABASE_URL.startswith("sqlite") else (os.getenv("DB_SCHEMA") or "trustledger")
+
+
 class Base(DeclarativeBase):
-    pass
+    metadata = MetaData(schema=SCHEMA)
+
+
+def ensure_schema():
+    if SCHEMA:
+        with engine.begin() as c:
+            c.execute(text(f'CREATE SCHEMA IF NOT EXISTS "{SCHEMA}"'))
 
 
 def get_db():
