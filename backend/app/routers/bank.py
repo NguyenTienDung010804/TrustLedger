@@ -6,6 +6,7 @@ from ..security import current_bank
 from ..services import analytics as A
 from .hkd import consent_out, StressIn, SCOPE_VI, LANG_Q, pdf_response
 from ..services import passport as PS
+from ..i18n import t
 
 router = APIRouter()
 
@@ -27,7 +28,7 @@ def active_consent(db, u, bid):
 
 
 @router.get("/bank/profiles")
-def profiles(u: User = Depends(current_bank), db: Session = Depends(get_db)):
+def profiles(lang: str = LANG_Q, u: User = Depends(current_bank), db: Session = Depends(get_db)):
     cs = (db.query(Consent, Business).join(Business, Business.id == Consent.business_id).options(joinedload(Consent.bank))
           .filter(Consent.bank_id == u.bank_id, Consent.revoked_at.is_(None), Consent.expires_at > now_utc())
           .order_by(Consent.business_id, Consent.expires_at.desc()).all())
@@ -37,7 +38,7 @@ def profiles(u: User = Depends(current_bank), db: Session = Depends(get_db)):
         if b.id in seen:
             continue
         seen.add(b.id)
-        row = {"business_id": b.id, "name": b.name, "industry": A.INDUSTRY.get(b.industry_group, ""), "score": None, "grade": None,
+        row = {"business_id": b.id, "name": b.name, "industry": t(lang, f"industry.{b.industry_group or 4}"), "score": None, "grade": None,
                "scopes": c.scopes, "expires_at": iso_z(c.expires_at)}
         if "passport" in c.scopes:
             p = A.passport(db, b.id)

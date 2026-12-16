@@ -11,8 +11,8 @@ interface Row { business_id: number | string; name: string; industry: string; sc
 interface Detail { passport?: P; monthly?: Month[]; health?: H; consent?: { expires_at?: string; purpose?: string; scopes?: string[] } }
 
 export function BankHome() {
-  const { t } = useI18n(), tb = t.bank
-  const f = useFetch<Row[]>('/bank/profiles')
+  const { t, lang } = useI18n(), tb = t.bank
+  const f = useFetch<Row[]>(`/bank/profiles?lang=${lang}`)
   return (
     <>
       <PageTitle title={tb.title} sub={tb.sub} />
