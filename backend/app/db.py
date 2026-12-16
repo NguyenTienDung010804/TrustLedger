@@ -17,6 +17,15 @@ else:
     # Serverless + Supabase pooler: không giữ pool, tắt prepared statements (transaction mode)
     from sqlalchemy.pool import NullPool
     engine = create_engine(DATABASE_URL, poolclass=NullPool, pool_pre_ping=True, connect_args={"prepare_threshold": None})
+    # Thử kết nối 1 lần; lỗi (sai mật khẩu, mạng) thì quay về SQLite tạm để web vẫn chạy
+    try:
+        with engine.connect() as _c:
+            _c.execute(text("select 1"))
+    except Exception as e:
+        import re
+        os.environ["BOOT_ERROR"] = re.sub(r"://[^@]*@", "://***@", f"{type(e).__name__}: {e}")[:400]
+        DATABASE_URL = "sqlite:////tmp/trustledger.db"
+        engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
