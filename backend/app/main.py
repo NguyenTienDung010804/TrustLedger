@@ -30,6 +30,8 @@ def boot():
             migrate()
         with SessionLocal() as db:
             seed(db)
+            from .seed import seed_cic
+            seed_cic(db)
     except Exception as e:  # không làm sập app; chỉ ghi log (đã che mật khẩu)
         err = re.sub(r"://[^@]*@", "://***@", f"{type(e).__name__}: {e}")[:400]
         os.environ["BOOT_ERROR"] = err

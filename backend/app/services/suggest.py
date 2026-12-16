@@ -10,14 +10,16 @@ from . import passport as PS
 from . import analytics as A
 
 EFFORT = {"S01": 2, "S02": 1, "S03": 2, "S04": 2, "S05": 2, "S06": 1, "S07": 1, "S08": 3, "S09": 3, "S10": 2,
-          "S11": 2, "S12": 1, "S13": 2, "S14": 2, "S15": 1}
+          "S11": 2, "S12": 1, "S13": 2, "S14": 2, "S15": 1, "S16": 1, "S17": 1}
 ACTION = {"S01": "upload_bank", "S02": "other", "S03": "reduce_cash", "S04": "upload_einvoice", "S05": "upload_bank",
           "S06": "consistency", "S07": "other", "S08": "consistency", "S09": "other", "S10": "consistency", "S11": "other",
-          "S12": "consistency", "S13": "other", "S14": "other", "S15": "other"}
+          "S12": "consistency", "S13": "other", "S14": "other", "S15": "other",
+          "S16": "upload_cic", "S17": "upload_cic"}
 KIND = {"S01": "upload_bank", "S02": "upload_tax", "S03": "vietqr", "S04": "upload_einvoice", "S05": "reconcile",
         "S06": "record_timely", "S07": "declare_debt", "S08": "keep_recording", "S09": "diversify", "S10": "fill_gaps",
-        "S11": "resolve_flag", "S12": "record_expenses", "S13": "cash_buffer", "S14": "separate_accounts", "S15": "representation"}
-TEXT_ONLY = {"S08", "S12", "S14", "S15"}
+        "S11": "resolve_flag", "S12": "record_expenses", "S13": "cash_buffer", "S14": "separate_accounts", "S15": "representation",
+        "S16": "attach_cic", "S17": "refresh_cic"}
+TEXT_ONLY = {"S08", "S12", "S14", "S15", "S17"}
 NONBANK = ("file", "photo", "manual", "e_invoice")
 
 
@@ -127,6 +129,17 @@ def suggest(rows_all, today, ctx, payload, lang="vi", limit=6) -> list[dict]:
     if buf is None or buf < 1:
         add("S13", _sim(rows_all, today, ctx, lang, sim={"buffer": 1.0}),
             {"current": buf or 0, "target": 1, "unit": "months", "text": t(lang, "progress.buffer", a=buf or 0)})
+    cs = (payload.get("cic") or {}).get("status")
+    worst = max((d.get("debt_group") or 1 for d in ctx.get("debts") or []), default=1)
+    if cs == "none" and worst <= 1:
+        debts = [d for d in ctx.get("debts") or [] if d.get("lender") or d.get("monthly_payment")]
+        fake = {"source": "upload", "report_date": today.isoformat(), "debt_group": 1, "cic_score": 650, "score_band": "good",
+                "total_outstanding": sum(d.get("outstanding") or 0 for d in debts),
+                "monthly_debt_service": sum(d.get("monthly_payment") or 0 for d in debts), "lenders_count": len(debts),
+                "has_bad_debt_5y": False, "card_overdue": False, "verified": True}
+        add("S16", _sim(rows_all, today, ctx, lang, cic=fake))
+    elif cs == "stale":
+        add("S17", _sim(rows_all, today, ctx, lang, cic=dict(ctx["cic"], report_date=today.isoformat())))
     ig03 = next((s for s in integ["signals"] if s["id"] == "IG03"), None)
     if ig03 and ig03["value"] > 5:
         add("S14", body_kw={"n": ig03["value"]})

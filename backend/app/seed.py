@@ -1,7 +1,7 @@
 import json
 import random
 from datetime import date, datetime, timedelta
-from .models import Bank, Business, User, Transaction, Consent, AuditLog, DebtDeclaration, Representation, now_utc
+from .models import Bank, Business, User, Transaction, Consent, AuditLog, DebtDeclaration, Representation, CicReport, now_utc
 from .security import hash_pw
 from .services.classifier import classify
 from .services.anomaly import mad_flags
@@ -154,4 +154,34 @@ def seed(db):
     db.add(Consent(business_id=biz["cafe"].id, bank_id=xanh.id, scopes_json=json.dumps(["passport", "monthly", "health", "stress"]),
                    purpose="Thẩm định khoản vay vốn lưu động", created_at=now, expires_at=now + timedelta(days=90)))
     db.add(AuditLog(business_id=biz["cafe"].id, action="consent.create", detail="Cấp quyền cho Ngân hàng Xanh Demo (90 ngày)"))
+    db.commit()
+    seed_cic(db)
+
+
+# Báo cáo CIC demo: cafe nhóm 1 khoản vay nhỏ (khớp khai báo); nongsan chưa có; thoitrang nhóm 2, thẻ tín dụng quá hạn
+CIC_SEED = {
+    "cafe": dict(age=20, cic_score=652, debt_group=1, total_outstanding=50_000_000, monthly_debt_service=5_000_000, lenders_count=1,
+                 has_bad_debt_5y=False, card_overdue=False),
+    "thoitrang": dict(age=35, cic_score=548, debt_group=2, total_outstanding=38_000_000, monthly_debt_service=3_200_000,
+                      lenders_count=2, has_bad_debt_5y=False, card_overdue=True),
+}
+
+
+def seed_cic(db):
+    """Idempotent: chỉ thêm khi bảng CIC còn trống và CSDL là dữ liệu demo (chạy cả với CSDL cũ đã seed trước đây)."""
+    import hashlib
+    from .services import cic as CIC
+    from .services.analytics import today_vn
+    if not CIC.demo_mode() or db.query(CicReport).first():
+        return
+    for k, v in CIC_SEED.items():
+        u = db.query(User).filter_by(email=f"{k}@demo.vn").first()
+        if not u or not u.business_id:
+            continue
+        v = dict(v)
+        rd = today_vn() - timedelta(days=v.pop("age"))
+        db.add(CicReport(business_id=u.business_id, source="upload", report_date=rd, score_band=CIC.score_band(v["cic_score"]),
+                         file_sha256=hashlib.sha256(f"demo-cic-{k}".encode()).hexdigest(), parsed_ok=True, verified=True,
+                         created_at=now_utc(), **v))
+        db.add(AuditLog(business_id=u.business_id, action="cic.upload", detail="Báo cáo CIC demo (seed)"))
     db.commit()

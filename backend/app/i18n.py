@@ -321,7 +321,7 @@ T["vi"].update({
     "limit.simplified": "Đủ điều kiện thẩm định đơn giản (≤ 100 triệu đồng, Thông tư 39/2016) [cần kiểm tra pháp lý]",
     "pd.label": "Chỉ mang tính tham khảo. Chưa hiệu chỉnh do chưa có dữ liệu vỡ nợ. Không phải xác suất vỡ nợ.",
     "lim.1": "Doanh thu tiền mặt có thể không truy vết được.",
-    "lim.2": "TrustLedger không tra cứu CIC: ngân hàng phải tra cứu CIC theo Thông tư 11/2021 và quy định về CIC hiện hành.",
+    "lim.2": "TrustLedger không tự truy cập CIC: báo cáo CIC (nếu có) do chủ hộ tự tra cứu và cung cấp hoặc qua đối tác được cấp phép với sự đồng ý của chủ hộ; ngân hàng vẫn phải tra cứu CIC theo Thông tư 11/2021.",
     "lim.3": "Chủ hộ có thể có tài khoản chưa khai báo.",
     "lim.4": "Mô hình chưa được kiểm định với dữ liệu vỡ nợ thực tế.",
     "lim.5": "Đây không phải kết luận về phòng chống rửa tiền (AML) hay nhận biết khách hàng (KYC).",
@@ -382,7 +382,7 @@ T["en"].update({
     "limit.simplified": "Eligible for simplified appraisal (≤ 100m VND, Circular 39/2016) [legal verify]",
     "pd.label": "Indicative only. Not calibrated: no default outcomes observed yet. Not a probability of default.",
     "lim.1": "Cash sales may not be traceable.",
-    "lim.2": "TrustLedger does not check CIC: the bank must check CIC under Circular 11/2021 and the applicable CIC rules.",
+    "lim.2": "TrustLedger does not access CIC itself: any CIC report is obtained and supplied by the owner, or by a licensed partner with the owner's consent; the bank must still check CIC under Circular 11/2021.",
     "lim.3": "The owner may hold undisclosed accounts.",
     "lim.4": "The model is not validated against defaults.",
     "lim.5": "This is not an AML/KYC determination.",
@@ -401,4 +401,49 @@ T["en"].update({
     "rep.3": "I have listed related parties (relatives, related businesses) that transact with the business.",
     "rep.4": "The data I provide is true. I understand that false statements may carry criminal liability (Penal Code 2015 Art. 174) [legal verify].",
     "err.passport_blocked": "The passport is blocked or the owner representation is missing, so it cannot be shared yet.",
+})
+
+
+# ---------------- Báo cáo CIC (hộ chiếu có CIC xác thực) ----------------
+_IG23 = ("CIC_UNDECLARED_DEBT", "Nợ CIC chưa khai báo", "Undeclared debt vs CIC", "Owner debt declaration contradicts the CIC report",
+         "Khai báo nợ mâu thuẫn với báo cáo CIC",
+         "Báo cáo CIC cho thấy dư nợ khoảng {amt}đ nhưng khai báo khoản vay của bạn không khớp. Hãy cập nhật khai báo nợ cho đúng với CIC.",
+         "Your CIC report shows about {amt} VND outstanding but your debt declaration does not match. Update your debt declaration to match CIC.")
+T["vi"].update({"ig.IG23": _IG23[4], "ig.IG23.code": _IG23[0], "ig.IG23.name": _IG23[1], "ig.IG23.owner": _IG23[5]})
+T["en"].update({"ig.IG23": _IG23[3], "ig.IG23.code": _IG23[0], "ig.IG23.name": _IG23[2], "ig.IG23.owner": _IG23[6]})
+T["vi"].update({
+    "rc.P06": "Lịch sử tín dụng CIC tốt (nhóm 1)",
+    "cap.cic_group2": "Báo cáo CIC có nợ nhóm 2 (cần chú ý): hạng tối đa B.",
+    "cic.src.verified": "CIC đã xác thực", "cic.src.self_reported": "CIC do chủ hộ tự nhập",
+    "cic.note.group1": "{src}: nợ nhóm 1, không có nợ xấu trong 5 năm. Cộng {bonus} điểm.",
+    "cic.note.group2": "{src}: có nợ nhóm 2 (cần chú ý). Hạng tối đa B.",
+    "cic.note.knockout": "{src}: nợ nhóm 3 trở lên hoặc có nợ xấu trong 5 năm. Điều kiện loại trực tiếp.",
+    "cic.note.none": "Chưa có báo cáo CIC. Không bị trừ điểm; đính kèm báo cáo để được cộng điểm và xác thực khai báo nợ.",
+    "cic.note.pending": "Yêu cầu tra cứu CIC hỗ trợ đang được xử lý.",
+    "cic.note.stale": "Báo cáo CIC đã quá {days} ngày nên không được tính. Hãy tra cứu lại để cập nhật.",
+    "cic.band.good": "Tốt", "cic.band.fair": "Trung bình", "cic.band.weak": "Yếu",
+    "cic.privacy": "Chúng tôi không bao giờ hỏi tài khoản hay mật khẩu CIC của bạn. Bạn tự tra cứu báo cáo trên ứng dụng CIC Credit Connect hoặc cic.gov.vn rồi tải lên.",
+    "cic.consent": "Tôi đồng ý cho TrustLedger và đối tác được cấp phép tra cứu báo cáo thông tin tín dụng của tôi tại Trung tâm Thông tin tín dụng Quốc gia (CIC), chỉ để gắn vào hộ chiếu tín dụng TrustLedger và chia sẻ với ngân hàng mà tôi cấp quyền. Tôi có thể rút lại đồng ý và yêu cầu xóa dữ liệu bất cứ lúc nào (Nghị định 13/2023/NĐ-CP về bảo vệ dữ liệu cá nhân).",
+    "suggest.S16.title": "Đính kèm báo cáo CIC của bạn",
+    "suggest.S16.body": "Tự tra cứu báo cáo tín dụng trên ứng dụng CIC Credit Connect hoặc cic.gov.vn rồi tải PDF lên. Nợ nhóm 1 được cộng tới 5 điểm và khai báo nợ được xác thực. Chúng tôi không bao giờ hỏi mật khẩu CIC.",
+    "suggest.S17.title": "Cập nhật báo cáo CIC",
+    "suggest.S17.body": "Báo cáo CIC đã quá 90 ngày nên không còn được tính. Hãy tra cứu lại và tải bản mới.",
+})
+T["en"].update({
+    "rc.P06": "Good CIC credit history (group 1)",
+    "cap.cic_group2": "CIC report shows group 2 debt (special mention): grade capped at B.",
+    "cic.src.verified": "CIC verified", "cic.src.self_reported": "CIC self-reported",
+    "cic.note.group1": "{src}: debt group 1, no bad debt in 5 years. Adds {bonus} points.",
+    "cic.note.group2": "{src}: group 2 debt (special mention). Grade capped at B.",
+    "cic.note.knockout": "{src}: debt group 3 or worse or bad debt within 5 years. Knock-out condition.",
+    "cic.note.none": "No CIC report yet. No penalty; attach one to earn bonus points and verify your debt declaration.",
+    "cic.note.pending": "Your assisted CIC check request is being processed.",
+    "cic.note.stale": "The CIC report is older than {days} days and no longer counts. Please obtain a fresh report.",
+    "cic.band.good": "Good", "cic.band.fair": "Fair", "cic.band.weak": "Weak",
+    "cic.privacy": "We never ask for your CIC username or password. You obtain your own report from the CIC Credit Connect app or cic.gov.vn and upload it.",
+    "cic.consent": "I consent to TrustLedger and its licensed partner retrieving my credit information report from the National Credit Information Center (CIC), solely to attach it to my TrustLedger credit passport and share it with banks I authorise. I may withdraw consent and request deletion at any time (Decree 13/2023/ND-CP on personal data protection).",
+    "suggest.S16.title": "Attach your CIC report",
+    "suggest.S16.body": "Get your own credit report from the CIC Credit Connect app or cic.gov.vn and upload the PDF. Debt group 1 adds up to 5 points and verifies your debt declaration. We never ask for your CIC password.",
+    "suggest.S17.title": "Refresh your CIC report",
+    "suggest.S17.body": "Your CIC report is older than 90 days and no longer counts. Obtain and upload a fresh one.",
 })

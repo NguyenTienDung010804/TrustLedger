@@ -42,6 +42,7 @@ def profiles(u: User = Depends(current_bank), db: Session = Depends(get_db)):
         if "passport" in c.scopes:
             p = A.passport(db, b.id)
             row["score"], row["grade"] = p["score"], p["grade"]
+            row["cic_badge"], row["cic_status"] = p["cic"]["badge"], p["cic"]["status"]
         out.append(row)
         db.add(AuditLog(actor_user_id=u.id, business_id=b.id, action="bank.list_profiles", detail=f"{name} xem danh sách hồ sơ"))
     db.commit()

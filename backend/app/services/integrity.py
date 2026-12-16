@@ -13,7 +13,7 @@ from .classifier import norm
 
 PENALTY = {"info": 0.0, "warn": 0.05, "high": 0.15, "critical": 1.0}
 SEV_ORDER = {"info": 0, "warn": 1, "high": 2, "critical": 3}
-RULES = [f"IG{i:02d}" for i in range(1, 23)]
+RULES = [f"IG{i:02d}" for i in range(1, 24)]
 NOT_CAPTURED = {"IG07", "IG17", "IG20", "IG21"}  # cần dữ liệu chưa thu thập (bảng Document, siêu dữ liệu sao kê, trạng thái hóa đơn)
 BANKISH = {"bank", "bank_api", "pos_platform"}
 EXTERNAL_KINDS = {"bank", "bank_api", "pos_platform", "e_invoice_verified", "tax_filing"}
@@ -393,6 +393,18 @@ def run(rows, ctx: dict, today: date, lang: str = "vi") -> dict:
         sig("IG22", "warn", changes, ">=3 & grade change")
     else:
         ok("IG22", changes, ">=3 & grade change")
+
+    # IG23 khai báo nợ mâu thuẫn với báo cáo CIC (khai không có khoản vay, khai nhóm nợ hoặc dư nợ thấp hơn CIC)
+    from . import cic as CIC
+    rep = CIC.effective(ctx, today)
+    kind = CIC.undeclared(rep, ctx.get("debts") or [])
+    if kind:
+        amt = rep.get("total_outstanding") or 0
+        sig("IG23", "high" if rep.get("verified") else "warn", amt, kind, (), amt=f"{amt:,}".replace(",", "."))
+    elif rep:
+        ok("IG23", 0, "consistent")
+    else:
+        na("IG23", "consistent")
 
     signals.sort(key=lambda s: (-SEV_ORDER[s["severity"]], s["id"]))
     crit = any(s["severity"] == "critical" for s in signals)

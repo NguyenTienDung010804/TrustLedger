@@ -89,6 +89,7 @@ The old anomaly penalties inside E (round numbers, month-end window dressing, du
 | IG20 STATEMENT_BALANCE | Opening + Σ ≠ closing, or non-bank PDF producer | high | n/a: data not captured yet |
 | IG21 INV_CANCEL | Cancelled invoice value / issued value, 90 days | > 5% warn, > 15% high | n/a: data not captured yet |
 | IG22 REVOKE_REISSUE | ≥ 3 passports in 30 days with grade changes | warn | All versions visible to the bank |
+| IG23 CIC_UNDECLARED_DEBT | A current CIC report shows debt but the owner declared "no loans" (`none_declared`), declared a better debt group (`group_understated`), or declared under 50% of CIC outstanding when CIC shows ≥ 10m (`outstanding_understated`) | high if the CIC report is verified, warn if self-reported | n/a without a current CIC report; no signal when nothing was declared (CIC then acts as the declaration) |
 
 Benford caveat (Nigrini): retail prices cluster on round and psychological price points, so Benford is applied only to non-bank sources with enough spread and is never a basis for automatic rejection.
 
@@ -107,9 +108,30 @@ Grade from S: A ≥ 80, B 65-79, C 50-64, D 35-49, E < 35. Caps are applied afte
 | Ledger vs tax gap above 50% | C | tax_mismatch |
 | 1 high signal | B | integrity_high |
 | 2+ high signals | C, no limit, status under_review | integrity_review |
-| Any critical signal, or debt group 3-5 | D, limit 0, status blocked, sharing 409 | knockout |
+| Current CIC report shows debt group 2 | B | cic_group2 |
+| Any critical signal, debt group 3-5 (self-declared or CIC), or CIC bad debt within 5 years | D, limit 0, status blocked, sharing 409 | knockout |
 
-Grade A also requires 12+ months, A+B share ≥ 70% and no high signal (`a_gate`). A missing owner representation (ISA 580 style) makes the passport a draft that cannot be shared (409 `passport_blocked`).
+Grade A also requires 12+ months, A+B share ≥ 70% (60% with a verified, clean CIC report) and no high signal (`a_gate`). A missing owner representation (ISA 580 style) makes the passport a draft that cannot be shared (409 `passport_blocked`).
+
+## 6b. CIC-backed passport
+
+The owner is the data subject of their CIC (National Credit Information Center) report and obtains it themselves through the CIC Credit Connect app or cic.gov.vn. TrustLedger never asks for CIC credentials. Three ways to attach it:
+
+| Source | How | verified | Evidence level |
+|---|---|---|---|
+| `upload` | Owner uploads the CIC PDF. Best-effort text extraction (pypdf) and regex for report date, CIC score, debt group, total outstanding, monthly debt service, lenders, bad debt 5y, card overdue. Verified only if a CIC marker is present, the required fields (date, group, outstanding) parse, the date is not in the future and within 365 days, the score is in 150-850 and group 2+ has outstanding > 0. | true if consistent | A- |
+| `upload` (unparsed) / `manual` | Parse failed: a draft is stored (not scored) and the owner confirms the figures through `POST /cic/manual` with `report_id`; or the owner types the figures. | false | B (self-reported) |
+| `assisted` | Owner ticks explicit consent (`CIC-CONSENT-1.0`, Decree 13/2023) and TrustLedger or a licensed partner retrieves the report. Status pending, processing, done. In `DEMO_MODE` (default true) `POST /cic/request/{id}/simulate` advances the status. | true when done | A- |
+
+Effects (only a report dated ≤ 90 days before the scoring date counts; older is `stale`, neutral, and suggestion S17 asks to refresh):
+
+- Debt group 1 and no bad debt in 5 years: the P5 signals `debt_declared` and `debt_group` score 100 (listed in `cic.verified_signals` when verified) and a bonus is added to S after the integrity multiplier: +5 verified, +2 self-reported, 0 with an overdue card, minus 2 if the CIC score is below 500; S is capped at 100. Positive reason code P06.
+- Debt group 2: grade capped at B (`cic_group2`), no bonus.
+- Debt group 3-5 or bad debt within 5 years: knock-out as for self-declared group 3+, with `status_reasons` including `cic_verified` (or `cic_self_reported`) and `cic_bad_debt_5y`.
+- The worst of self-declared and CIC debt group is used; CIC monthly debt service feeds DSCR (P1) and the limit (lower limit if there are debts).
+- Missing CIC is neutral (no penalty beyond the existing neutral scores). Suggestion S16 "Attach your CIC report" simulates a verified group 1 report and shows the estimated gain.
+
+The payload block `cic` is part of the hashed passport and is visible to a bank only through a consent that includes the `passport` scope.
 
 ## 7. Limit formula and bank-practice anchors
 
@@ -123,7 +145,7 @@ L_first = 0.15 × verified revenue 12m (first-loan cap; fintech norm 10-15% of a
 limit   = min(...) × haircut(E) × grade_factor × (0.6 + 0.4·I), floored to 1m, capped at PASSPORT_LIMIT_CAP
 ```
 
-Haircut by E: 1.0 / 0.8 / 0.5 / 0 at E ≥ 80 / 60 / 40 / below. Grade factor A 1.0, B 0.85, C 0.6, D 0.3, E 0. Existing debt service = max(ledger loan repayments, declared monthly payments). Every term is shown in `limit_calc` with the binding constraint. A limit up to 100m VND is labelled "Eligible for simplified appraisal (Circular 39/2016)" [legal verify].
+Haircut by E: 1.0 / 0.8 / 0.5 / 0 at E ≥ 80 / 60 / 40 / below. Grade factor A 1.0, B 0.85, C 0.6, D 0.3, E 0. Existing debt service = max(ledger loan repayments, declared monthly payments, CIC monthly debt service of a current report). Every term is shown in `limit_calc` with the binding constraint. A limit up to 100m VND is labelled "Eligible for simplified appraisal (Circular 39/2016)" [legal verify].
 
 ## 8. Indicative PD bands (uncalibrated)
 
@@ -178,9 +200,10 @@ No protected attributes (gender, ethnicity, religion, region as proxy) are colle
 
 ## 14. Limitations and change log
 
-Limitations printed on every passport: cash sales may not be traceable; TrustLedger does not check CIC (the bank must, under Circular 11/2021); the owner may hold undisclosed accounts; the model is not validated against defaults; this is not an AML/KYC determination. Rules IG07, IG17, IG20 and IG21 are listed as "n/a: data not captured" until document hashes, statement metadata and invoice status are ingested.
+Limitations printed on every passport: cash sales may not be traceable; TrustLedger does not access CIC itself (a CIC report is supplied by the owner or by a licensed partner with consent, and the bank must still check CIC under Circular 11/2021); the owner may hold undisclosed accounts; the model is not validated against defaults; this is not an AML/KYC determination. Rules IG07, IG17, IG20 and IG21 are listed as "n/a: data not captured" until document hashes, statement metadata and invoice status are ingested.
 
 | Version | Change |
 |---|---|
 | TL-EVID-1.0 | Evidence tiers A-D, E score, S = 0.7F + 0.3E, limit min(2·Rv, DSCR) |
+| TL-SCORE-3.0 (CIC add-on) | CIC report (upload, manual, assisted with consent), IG23 undeclared-debt check (23 rules), CIC bonus up to +5, group 2 cap B, CIC knock-out, CIC debt service in DSCR and limit, A-gate relief to 60% A+B with verified clean CIC, suggestions S16/S17, reason code P06; params_hash changes (`cic` block) |
 | TL-SCORE-3.0 | 5 pillars + E, integrity engine (22 rules) and I multiplier, new tiers B+, B-, C+, D-, three-way match, coverage cap, knock-outs, owner representation, debt self-declaration, limit v3 (3·Rv, 30%, DSCR, 15% first loan, 500m pilot cap), reason codes, uncalibrated PD bands, suggestions engine, params_hash, hash-chained audit log, version chain |

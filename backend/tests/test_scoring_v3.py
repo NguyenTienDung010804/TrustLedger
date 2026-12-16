@@ -47,9 +47,9 @@ def add(rows, d, amt, direction, cp, src="bank", desc="x", lag=0, cat=None):
                     datetime.combine(day, datetime.min.time()) + timedelta(days=lag, hours=9), None, len(rows)))
 
 
-def test_clean_ledger_has_22_checks_and_I_1():
+def test_clean_ledger_has_23_checks_and_I_1():
     r = run(base())
-    assert len(r["checks"]) == 22 and [c["id"] for c in r["checks"]] == IG.RULES
+    assert len(r["checks"]) == 23 and [c["id"] for c in r["checks"]] == IG.RULES
     assert r["I"] == 1.0 and r["status"] == "clear"
     na = {c["id"] for c in r["checks"] if c["result"] == "n/a"}
     assert {"IG07", "IG17", "IG20", "IG21"} <= na  # dữ liệu chưa thu thập vẫn hiện trong danh sách
@@ -177,7 +177,7 @@ def test_seed_profiles(seeded):
     assert fr["integrity_I"] == 0 and fr["grade"] == "D" and fr["suggested_limit"] == 0 and fr["status"] == "blocked"
     assert tp["status"] == "building" and "few_months" in tp["evidence"]["cap_keys"]
     assert ORDER.index(cafe["grade"]) < ORDER.index(ns["grade"]) < ORDER.index(tp["grade"])
-    assert len(fr["integrity"]["checks"]) == 22
+    assert len(fr["integrity"]["checks"]) == 23
 
 
 def test_fraud_share_409_and_summary(client):  # noqa: F811
@@ -202,7 +202,7 @@ def test_owner_view_suggestions_not_in_bank_view(client):  # noqa: F811
     hn = H(client, "nongsan@demo.vn")
     assert client.post(f"{P}/consents", json={"bank_id": 2, "scopes": ["passport"], "days": 30}, headers=hn).status_code == 200
     bp = client.get(f"{P}/bank/profiles/{biz_id('nongsan@demo.vn')}", headers=bank).json()["passport"]
-    assert "suggestions" not in bp and len(bp["integrity"]["checks"]) == 22
+    assert "suggestions" not in bp and len(bp["integrity"]["checks"]) == 23
 
 
 def test_representation_and_debt_group_knockout(client):  # noqa: F811

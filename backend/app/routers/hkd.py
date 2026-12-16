@@ -238,7 +238,7 @@ def passport_summary(lang: str = LANG_Q, u: User = Depends(current_hkd), db: Ses
             "reason_codes": [r for r in p["reason_codes"] if r["polarity"] == "negative"][:3],
             "positive_codes": [r for r in p["reason_codes"] if r["polarity"] == "positive"][:3],
             "suggestions": sg[:3], "suggestions_total": len(sg), "delta_vs_last_month": delta,
-            "months_of_data": p["metrics"]["months_of_data"], "model_version": p["model_version"]}
+            "months_of_data": p["metrics"]["months_of_data"], "model_version": p["model_version"], "cic": p["cic"]}
 
 
 # ---- cam kết của chủ hộ (ISA 580 style) và tự khai báo nợ (Thông tư 11/2021)
@@ -444,3 +444,177 @@ def chat(body: ChatIn, u: User = Depends(current_hkd), db: Session = Depends(get
                + " ".join(f"{x['name']} {x['score']}/{x['max']}: {x['reason']}" for x in h["pillars"])
                + f" Theo tháng: {json.dumps(d['monthly'], ensure_ascii=False)}")
     return {"reply": ai.chat(summary, [m.model_dump() for m in body.messages])}
+
+
+# ---- Báo cáo CIC: chủ hộ tự tra cứu và tải lên / nhập tay, hoặc yêu cầu tra cứu hỗ trợ có đồng ý (NĐ 13/2023)
+MAX_CIC_PDF = 5 * 1024 * 1024
+
+
+def _cic_state(db, bid, lang):
+    from ..i18n import t
+    from ..services import cic as CIC
+    from ..models import CicReport
+    rep, req = PS.cic_ctx(db, bid)
+    rows = db.query(CicReport).filter_by(business_id=bid).order_by(CicReport.id.desc()).all()
+    return {"cic": CIC.view({"cic": rep, "cic_request": req}, A.today_vn(), lang),
+            "reports": [PS.cic_out(r) for r in rows if r.source != "assisted" or r.request_status == "done"],
+            "requests": [PS.cic_out(r) for r in rows if r.source == "assisted"],
+            "consent_version": CIC.CONSENT_VERSION, "consent_text": t(lang, "cic.consent"), "privacy_note": t(lang, "cic.privacy"),
+            "max_age_days": CIC.MAX_AGE_DAYS, "demo_mode": CIC.demo_mode()}
+
+
+def _own_cic(db, bid, rid):
+    from ..models import CicReport
+    r = db.get(CicReport, rid)
+    if not r or r.business_id != bid:
+        raise HTTPException(404, "Không tìm thấy báo cáo CIC")
+    return r
+
+
+@router.get("/cic")
+def get_cic(lang: str = LANG_Q, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+    return _cic_state(db, u.business_id, lang)
+
+
+@router.post("/cic/upload")
+async def cic_upload(file: UploadFile = File(...), lang: str = LANG_Q, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+    """Tải PDF báo cáo CIC do chủ hộ tự tra cứu. Đọc được và nhất quán: verified=true (bằng chứng A-);
+    không đọc được: tạo bản nháp, chủ hộ xác nhận số liệu qua POST /cic/manual với report_id (verified=false, hạng B)."""
+    import hashlib
+    from ..services import cic as CIC
+    from ..models import CicReport
+    data = await file.read(MAX_CIC_PDF + 1)
+    if len(data) > MAX_CIC_PDF:
+        raise HTTPException(413, "Tệp quá lớn (tối đa 5 MB)")
+    if not data.startswith(b"%PDF"):
+        raise HTTPException(422, "Cần tệp PDF báo cáo CIC")
+    sha = hashlib.sha256(data).hexdigest()
+    today = A.today_vn()
+    res = CIC.parse_pdf(data, today)
+    f = res["fields"]
+    r = db.query(CicReport).filter_by(business_id=u.business_id, file_sha256=sha).first()
+    if not r:
+        r = CicReport(business_id=u.business_id, source="upload", file_sha256=sha, created_at=now_utc())
+        db.add(r)
+    r.report_date = date_or_none(f.get("report_date"))
+    for k in ("cic_score", "score_band", "debt_group", "total_outstanding", "monthly_debt_service", "lenders_count"):
+        setattr(r, k, f.get(k))
+    r.has_bad_debt_5y, r.card_overdue = bool(f.get("has_bad_debt_5y")), bool(f.get("card_overdue"))
+    r.parsed_ok, r.verified = res["parsed_ok"], res["verified"]
+    if not res["parsed_ok"]:
+        r.debt_group = None  # chưa đủ số liệu: chưa được tính cho đến khi chủ hộ xác nhận
+    db.flush()
+    db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="cic.upload",
+                    detail=f"Tải báo cáo CIC #{r.id} (đọc được: {'có' if res['parsed_ok'] else 'không'}, xác thực: {'có' if res['verified'] else 'không'})"))
+    db.commit()
+    return {"report": PS.cic_out(r), "parsed_ok": res["parsed_ok"], "verified": res["verified"], "missing": res["missing"],
+            "needs_confirmation": not res["parsed_ok"], "prefill": f, **_cic_state(db, u.business_id, lang)}
+
+
+def date_or_none(v):
+    from datetime import date as _date
+    try:
+        return _date.fromisoformat(v) if v else None
+    except ValueError:
+        return None
+
+
+class CicManualIn(BaseModel):
+    report_id: int | None = None
+    report_date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    cic_score: int | None = Field(None, ge=150, le=850)
+    debt_group: int = Field(ge=1, le=5)
+    total_outstanding: int = Field(0, ge=0, le=500_000_000_000)
+    monthly_debt_service: int = Field(0, ge=0, le=50_000_000_000)
+    lenders_count: int = Field(0, ge=0, le=50)
+    has_bad_debt_5y: bool = False
+    card_overdue: bool = False
+
+
+@router.post("/cic/manual")
+def cic_manual(body: CicManualIn, lang: str = LANG_Q, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+    """Nhập tay số liệu CIC (hoặc xác nhận bản nháp từ tệp tải lên qua report_id). Luôn verified=false (chủ hộ tự khai)."""
+    from ..services import cic as CIC
+    from ..models import CicReport
+    rd = date_or_none(body.report_date)
+    today = A.today_vn()
+    if not rd or rd > today or (today - rd).days > 5 * 365:
+        raise HTTPException(422, "Ngày báo cáo không hợp lệ")
+    if body.report_id:
+        r = _own_cic(db, u.business_id, body.report_id)
+        if r.source == "assisted":
+            raise HTTPException(422, "Không sửa được kết quả tra cứu hỗ trợ")
+    else:
+        r = CicReport(business_id=u.business_id, source="manual", created_at=now_utc())
+        db.add(r)
+    for k in ("cic_score", "debt_group", "total_outstanding", "monthly_debt_service", "lenders_count", "has_bad_debt_5y", "card_overdue"):
+        setattr(r, k, getattr(body, k))
+    r.report_date, r.score_band, r.verified = rd, CIC.score_band(body.cic_score), False
+    db.flush()
+    db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="cic.manual",
+                    detail=f"Nhập số liệu CIC #{r.id}: nhóm {r.debt_group}, ngày {rd.isoformat()}"))
+    db.commit()
+    return {"report": PS.cic_out(r), **_cic_state(db, u.business_id, lang)}
+
+
+class CicRequestIn(BaseModel):
+    consent: bool
+    consent_version: str = Field(max_length=20)
+
+
+@router.post("/cic/request")
+def cic_request(body: CicRequestIn, lang: str = LANG_Q, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+    """Yêu cầu TrustLedger tra cứu CIC hỗ trợ (qua đối tác được cấp phép). Bắt buộc đồng ý rõ ràng; không nhận mật khẩu CIC."""
+    from ..i18n import t
+    from ..services import cic as CIC
+    from ..models import CicReport
+    if not body.consent or body.consent_version != CIC.CONSENT_VERSION:
+        raise HTTPException(422, "Cần đồng ý chia sẻ dữ liệu CIC (phiên bản hiện hành)")
+    open_ = db.query(CicReport).filter(CicReport.business_id == u.business_id, CicReport.source == "assisted",
+                                       CicReport.request_status.in_(("pending", "processing"))).first()
+    if open_:
+        raise HTTPException(409, "Đã có yêu cầu đang xử lý")
+    now = now_utc()
+    r = CicReport(business_id=u.business_id, source="assisted", request_status="pending", consent_version=body.consent_version,
+                  consent_text=t(lang, "cic.consent"), consent_at=now, created_at=now)
+    db.add(r)
+    db.flush()
+    db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="cic.request",
+                    detail=f"Yêu cầu tra cứu CIC hỗ trợ #{r.id}, đồng ý {body.consent_version}"))
+    db.commit()
+    return {"request": PS.cic_out(r), **_cic_state(db, u.business_id, lang)}
+
+
+@router.post("/cic/request/{rid}/simulate")
+def cic_request_simulate(rid: int, lang: str = LANG_Q, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+    """Chỉ ở DEMO_MODE: mô phỏng đối tác hoàn tất tra cứu (pending -> processing -> done). Số liệu suy ra từ khai báo nợ."""
+    from ..services import cic as CIC
+    if not CIC.demo_mode():
+        raise HTTPException(404, "Not found")
+    r = _own_cic(db, u.business_id, rid)
+    if r.source != "assisted" or r.request_status not in ("pending", "processing"):
+        raise HTTPException(409, "Yêu cầu không ở trạng thái chờ")
+    if r.request_status == "pending":
+        r.request_status = "processing"
+    else:
+        ds = [d for d in db.query(DebtDeclaration).filter_by(business_id=u.business_id).all() if d.lender or d.monthly_payment]
+        r.request_status, r.report_date, r.verified, r.parsed_ok = "done", A.today_vn(), True, True
+        r.debt_group = max((d.debt_group for d in ds), default=1)
+        r.total_outstanding = sum(d.outstanding for d in ds)
+        r.monthly_debt_service = sum(d.monthly_payment for d in ds)
+        r.lenders_count = len({d.lender for d in ds})
+        r.cic_score = {1: 640, 2: 540}.get(r.debt_group, 450)
+        r.score_band = CIC.score_band(r.cic_score)
+    db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="cic.request_status",
+                    detail=f"Yêu cầu CIC #{r.id}: {r.request_status} (demo)"))
+    db.commit()
+    return {"request": PS.cic_out(r), **_cic_state(db, u.business_id, lang)}
+
+
+@router.delete("/cic/{rid}")
+def cic_delete(rid: int, lang: str = LANG_Q, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+    r = _own_cic(db, u.business_id, rid)
+    db.delete(r)
+    db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="cic.delete", detail=f"Xóa báo cáo/yêu cầu CIC #{rid}"))
+    db.commit()
+    return {"deleted": rid, **_cic_state(db, u.business_id, lang)}

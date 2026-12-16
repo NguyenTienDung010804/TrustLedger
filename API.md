@@ -65,14 +65,14 @@ Lỗi: mọi lỗi trả {detail} tiếng Việt; 422 kiểm tra dữ liệu: {d
 GET  /passport?lang= -> như trên, thêm các khóa:
      score(S), score_raw, financial_score(F), evidence_score(E), integrity_I(0-1), grade, grade_label,
      status:"ok"|"draft"|"building"|"under_review"|"blocked", status_label, status_reasons:[key], shareable:bool,
-     reason_codes:[{code:"R01".."R14"|"P01".."P05",polarity:"negative"|"positive",points,text}] (tối đa 4 âm + 3 dương),
+     reason_codes:[{code:"R01".."R14"|"P01".."P06",polarity:"negative"|"positive",points,text}] (tối đa 4 âm + 3 dương),
      suggested_limit, simplified_appraisal:bool, simplified_appraisal_label|null,
      pillars:[{key:"capacity"|"stability"|"history"|"tax"|"conduct"|"evidence",name,score(0-100),max:100,weight_pct(30/20/15/15/20; evidence 35 = tỷ trọng trong S),reason,
                signals:[{key,score|null,value,weight,label}]}],
      integrity:{status:"clear"|"review"|"alert",I,label,high_count,critical,excluded_count,excluded_amount,
-                signals:[{id:"IG01".."IG22",code,severity:"info"|"warn"|"high"|"critical",value,threshold,evidence_ids,text_owner,text_bank}],
+                signals:[{id:"IG01".."IG23",code,severity:"info"|"warn"|"high"|"critical",value,threshold,evidence_ids,text_owner,text_bank}],
                 flags:[{id,severity,text}],
-                checks:[{id,code,name,result:"pass"|"fail"|"n/a",passed:bool|null,severity|null,value,threshold,detail}] (luôn đủ 22 quy tắc)},
+                checks:[{id,code,name,result:"pass"|"fail"|"n/a",passed:bool|null,severity|null,value,threshold,detail}] (luôn đủ 23 quy tắc)},
      pd_band:{grade,band,indicative_pd_pct,calibrated:false,label,note,table:[{grade,s_range,grade_factor,band}]},
      assurance:{scope,completeness_pct,period_from,period_to,cutoff,freshness_days,stale,gap_months,onboarding_batch_date,
                 reconciliation:{external_confirmed_pct,matched_pct,months:[{month,ledger_revenue,bank_credits,matched_pct,unmatched_amount,tax_declared|null,variance_pct,status:"green"|"amber"|"red"}]},
@@ -86,7 +86,7 @@ GET  /passport?lang= -> như trên, thêm các khóa:
               repeat_payer_pct, late_entry_pct, einvoice_share_pct, ab_share_pct, integrity_I, existing_debt_service,
      document: thêm model_version, params_hash, prev_id; verification:{superseded_by|null, previous_versions:[{id,issued_at,sha256,grade,revoked}]},
      suggestions:[...] (CHỈ góc nhìn chủ hộ; không có trong /bank/profiles, không nằm trong sha256).
-     Mục suggestion: {id ("S01".."S15", S11 có hậu tố "-IGxx"),rule,kind,action:"upload_bank"|"upload_einvoice"|"consistency"|"reduce_cash"|"other",
+     Mục suggestion: {id ("S01".."S17", S11 có hậu tố "-IGxx"),rule,kind,action:"upload_bank"|"upload_einvoice"|"upload_cic"|"consistency"|"reduce_cash"|"other",
                       priority(1..),effort(1-3),est_points,impact_points(=est_points),est_limit_delta,title,body,detail(=body),
                       progress:{current,target,unit:"months"|"pct",text}|null}  (tối đa 6; sắp theo est_points/effort; S15 cam kết luôn đầu nếu thiếu)
 GET  /passport/suggestions?lang= -> {score,grade,items:[suggestion]}
@@ -103,3 +103,43 @@ DELETE /debts/{id}
 Mô hình dữ liệu mới: Transaction.created_at/import_batch_id/edited_count; DebtDeclaration; Representation; Business.owner_name/sector/
      declared_revenue_12m/tax_filing_date; PassportDocument.model_version/params_hash/prev_id; AuditLog.prev_hash (chuỗi băm, chỉ ghi thêm).
      Cấu hình qua env: PASSPORT_LIMIT_CAP (500000000), EINV_THRESHOLD (1000000000), PASSPORT_RATE_PCT, PASSPORT_TENOR_MONTHS.
+
+## Báo cáo CIC (hộ chiếu có CIC xác thực)
+
+Chủ hộ tự tra cứu báo cáo CIC (ứng dụng CIC Credit Connect / cic.gov.vn) rồi tải PDF lên hoặc nhập số liệu. Hệ thống KHÔNG BAO GIỜ nhận tài khoản/mật khẩu CIC.
+Báo cáo chỉ được tính khi ngày báo cáo <= 90 ngày. Env: DEMO_MODE (mặc định true) bật endpoint mô phỏng.
+
+Kiểu CicReport (dùng trong reports/requests/report/request):
+  {id, source:"upload"|"manual"|"assisted", report_date:"YYYY-MM-DD"|null, cic_score:int|null, score_band:"good"|"fair"|"weak"|null,
+   debt_group:1-5|null (null = bản nháp/yêu cầu chưa xong, chưa được tính), total_outstanding:int|null, lenders_count:int|null,
+   monthly_debt_service:int|null, has_bad_debt_5y:bool, card_overdue:bool, file_sha256:str|null, parsed_ok:bool, verified:bool,
+   request_status:"pending"|"processing"|"done"|null, consent_version:str|null, consent_at:iso|null, created_at:iso}
+
+Khối cic (trong /passport, /passport/summary, /bank/profiles/{id}.passport khi đồng ý có scope passport, GET /cic):
+  cic:{status:"none"|"pending"|"verified"|"self_reported"|"stale", source:"upload"|"manual"|"assisted"|null, verified:bool,
+       report_date:"YYYY-MM-DD"|null, age_days:int|null, debt_group:1-5|null, cic_score:int|null, score_band:str|null,
+       total_outstanding:int|null, monthly_debt_service:int|null, lenders_count:int|null, has_bad_debt_5y:bool|null,
+       card_overdue:bool|null, bonus_points:0-5, badge:bool (verified + nhóm 1 + không nợ xấu + không bị loại trực tiếp),
+       request_status:"pending"|"processing"|"done"|null, note:str (theo lang),
+       verified_signals:["debt_declared","debt_group"]|[]}   (verified_signals chỉ có trong payload hộ chiếu)
+  Payload hộ chiếu thêm: metrics.cic_debt_service, limit_calc.cic_debt_service; cap key "cic_group2"; status_reasons có thể gồm
+  "cic_verified" | "cic_self_reported" | "cic_bad_debt_5y"; integrity IG23 (CIC_UNDECLARED_DEBT, threshold "none_declared"|"group_understated"|"outstanding_understated");
+  suggestion S16 (kind "attach_cic", action "upload_cic") và S17 (kind "refresh_cic", action "upload_cic").
+  /bank/profiles (danh sách): mỗi dòng có scope passport thêm cic_badge:bool, cic_status.
+
+GET    /cic?lang= -> {cic, reports:[CicReport] (upload/manual + assisted đã done), requests:[CicReport] (assisted),
+                      consent_version:"CIC-CONSENT-1.0", consent_text, privacy_note, max_age_days:90, demo_mode:bool}
+POST   /cic/upload?lang= (multipart, file=PDF <= 5 MB, phải bắt đầu bằng %PDF, sai -> 422, quá lớn -> 413)
+       -> {report:CicReport, parsed_ok:bool, verified:bool, missing:[field], needs_confirmation:bool, prefill:{field:value},
+           ...toàn bộ khối GET /cic}
+       parsed_ok=false: lưu bản nháp (debt_group null, không tính điểm); chủ hộ xác nhận qua POST /cic/manual với report_id.
+       Cùng tệp (cùng sha256) tải lại sẽ cập nhật bản ghi cũ.
+POST   /cic/manual?lang= {report_id?:int, report_date:"YYYY-MM-DD" (không ở tương lai, <= 5 năm), cic_score?:150-850, debt_group:1-5,
+                          total_outstanding?:int, monthly_debt_service?:int, lenders_count?:0-50, has_bad_debt_5y?:bool, card_overdue?:bool}
+       -> {report:CicReport (verified=false), ...khối GET /cic}   (report_id của yêu cầu assisted -> 422; của doanh nghiệp khác -> 404)
+POST   /cic/request?lang= {consent:true, consent_version:"CIC-CONSENT-1.0"} -> {request:CicReport(request_status:"pending"), ...khối GET /cic}
+       consent=false hoặc sai phiên bản -> 422; đã có yêu cầu pending/processing -> 409. Lưu consent_text, consent_at; audit "cic.request".
+POST   /cic/request/{id}/simulate?lang= (chỉ khi DEMO_MODE, nếu không -> 404) pending -> processing -> done (số liệu suy ra từ khai báo nợ, verified=true)
+       -> {request:CicReport, ...khối GET /cic}
+DELETE /cic/{id}?lang= -> {deleted:id, ...khối GET /cic}   (xóa báo cáo hoặc hủy yêu cầu; audit "cic.delete")
+Seed demo: cafe nhóm 1 (dư nợ 50tr, trả 5tr/tháng, điểm 652, verified, 20 ngày); nongsan chưa có; thoitrang nhóm 2, thẻ quá hạn (38tr, 548, 35 ngày).

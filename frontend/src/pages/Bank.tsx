@@ -45,6 +45,7 @@ export function BankDetail() {
       {back}
       <PageTitle title={tb.detail} />
       <Page f={f} skel={<div className="space-y-3"><Skeleton className="h-72 !rounded-3xl" /><Skeleton className="h-64" /></div>}>{d => {
+        const canCic = !d.consent?.scopes || d.consent.scopes.includes('passport')
         const canStress = !d.consent?.scopes || d.consent.scopes.includes('stress')
         const note = d.consent?.expires_at
           ? <p className="text-xs text-muted flex items-center gap-1.5"><Clock size={14} />{tb.accessUntil(fdate(d.consent.expires_at), daysLeft(d.consent.expires_at))}{d.consent.purpose ? ` · ${d.consent.purpose}` : ''}</p>
@@ -52,7 +53,7 @@ export function BankDetail() {
         return (
           <div className={`space-y-4 transition-opacity duration-200 ${f.loading ? 'opacity-70' : ''}`}>
             {d.passport
-              ? <PassportView p={d.passport} pdfPath={`/bank/profiles/${id}/pdf`} stressPath={canStress ? `/bank/profiles/${id}/stress` : undefined} monthly={d.monthly} extra={note} audience="bank" />
+              ? <PassportView p={d.passport} pdfPath={`/bank/profiles/${id}/pdf`} stressPath={canStress ? `/bank/profiles/${id}/stress` : undefined} monthly={d.monthly} extra={note} audience="bank" showCic={canCic} />
               : <>{note}<Card><p className="text-sm text-muted">{tb.noPassport}</p></Card>
                 {(d.monthly?.length ?? 0) > 0 && <Card><MonthlyChart data={d.monthly!} /></Card>}
                 {canStress && <Stress path={`/bank/profiles/${id}/stress`} />}</>}

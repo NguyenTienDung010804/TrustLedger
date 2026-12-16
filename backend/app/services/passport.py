@@ -11,9 +11,10 @@ from collections import defaultdict
 from datetime import date, timedelta
 from sqlalchemy import select
 from ..i18n import t, norm_lang
-from ..models import Business, AuditLog, PassportDocument, Transaction, DebtDeclaration, Representation, now_utc, iso_z
+from ..models import Business, AuditLog, PassportDocument, Transaction, DebtDeclaration, Representation, CicReport, now_utc, iso_z
 from . import analytics as A
 from . import integrity as IG
+from . import cic as CIC
 from .evidence import (evaluate, w_eff, grade_of_score, METHODOLOGY_VERSION, EXTERNAL, EVIDENCE_TIERS, TIER_KEYS,
                        COVERAGE_CAP, LATE_TIER, DOWNGRADED_BANK, THREE_WAY_BONUS)
 
@@ -54,7 +55,7 @@ def params() -> dict:
             "penalty": IG.PENALTY, "margin_bands": IG.MARGIN_BANDS, "grade_factor": GRADE_FACTOR, "pd_bands": PD_BANDS,
             "min_dscr": MIN_DSCR, "tenor": TENOR, "rate_pct": RATE_PCT, "limit_cap": LIMIT_CAP, "einv_threshold": EINV_THRESHOLD,
             "limit": {"l_rev_x": 3, "l_ann": 0.30, "l_first": 0.15, "ncf_share": 0.5, "integrity": [0.6, 0.4]},
-            "grade_cuts": [80, 65, 50, 35], "stale_days": STALE_DAYS}
+            "grade_cuts": [80, 65, 50, 35], "stale_days": STALE_DAYS, "cic": CIC.params()}
 
 
 def params_hash() -> str:
@@ -115,12 +116,31 @@ def load_ctx(db, bid, today=None) -> dict:
             hist.append(json.loads(pj).get("grade"))
         except ValueError:
             pass
+    cic, req = cic_ctx(db, bid)
     return {"business_id": bid, "name": b.name, "tax_code": b.tax_code, "industry_group": b.industry_group,
             "sector": b.sector or IG.SECTOR_OF_GROUP.get(b.industry_group, "other"), "owner_name": b.owner_name or "",
             "cash_balance": b.cash_balance, "declared_revenue_12m": b.declared_revenue_12m,
             "tax_filing_date": b.tax_filing_date, "debts": debts,
             "representation": {"at": iso_z(rep.at), "version": rep.version} if rep else None,
-            "recent_edits": edits, "passport_history": hist, "sim": {}}
+            "recent_edits": edits, "passport_history": hist, "cic": cic, "cic_request": req, "sim": {}}
+
+
+def cic_out(r) -> dict:
+    return {"id": r.id, "source": r.source, "report_date": r.report_date.isoformat() if r.report_date else None,
+            "cic_score": r.cic_score, "score_band": r.score_band, "debt_group": r.debt_group, "total_outstanding": r.total_outstanding,
+            "lenders_count": r.lenders_count, "monthly_debt_service": r.monthly_debt_service, "has_bad_debt_5y": bool(r.has_bad_debt_5y),
+            "card_overdue": bool(r.card_overdue), "file_sha256": r.file_sha256, "parsed_ok": bool(r.parsed_ok), "verified": bool(r.verified),
+            "request_status": r.request_status, "consent_version": r.consent_version, "consent_at": iso_z(r.consent_at),
+            "created_at": iso_z(r.created_at)}
+
+
+def cic_ctx(db, bid):
+    """Báo cáo CIC đủ số liệu mới nhất (theo ngày báo cáo) và yêu cầu tra cứu hỗ trợ mới nhất."""
+    rs = db.query(CicReport).filter_by(business_id=bid).order_by(CicReport.id.desc()).all()
+    done = [r for r in rs if r.debt_group is not None and r.report_date is not None]
+    best = max(done, key=lambda r: (r.report_date, r.id)) if done else None
+    req = next((r for r in rs if r.source == "assisted"), None)
+    return (cic_out(best) if best else None), ({"id": req.id, "status": req.request_status} if req else None)
 
 
 def build(db, bid, c, lang="vi") -> dict:
@@ -178,7 +198,9 @@ def build_core(rows_all, today: date, ctx: dict, lang="vi") -> dict:
     Rv = statistics.median([wrev[k] for k in last6])
     NCF = statistics.median([wrev[k] - opex[k] for k in last6])
     declared_debt = sum(d.get("monthly_payment") or 0 for d in ctx.get("debts") or [])
-    debt_svc = max(statistics.median([ldebt[k] for k in last6]), declared_debt)
+    cic = CIC.effective(ctx, today)
+    cic_svc = (cic.get("monthly_debt_service") or 0) if cic else 0
+    debt_svc = max(statistics.median([ldebt[k] for k in last6]), declared_debt, cic_svc)
 
     # ---- P1 khả năng trả nợ
     ref_inst = instalment(2 * Rv)
@@ -256,9 +278,17 @@ def build_core(rows_all, today: date, ctx: dict, lang="vi") -> dict:
     s_timely = lin(timely, 0.50, 0.90) if timely is not None else 60.0
     debts = ctx.get("debts") or []
     hidden = any(s["id"] == "IG16" for s in integ["signals"])
-    s_debt_decl = 0.0 if hidden else 100.0 if debts else 50.0
     worst_group = max((d.get("debt_group") or 1 for d in debts), default=None)
+    cic_group = cic.get("debt_group") if cic else None
+    cic_bad = bool(cic and cic.get("has_bad_debt_5y"))
+    cic_clean = cic is not None and cic_group == 1 and not cic_bad
+    if cic_group is not None:
+        worst_group = max(worst_group or 1, cic_group)
+    # CIC nhóm 1, không nợ xấu 5 năm: tín hiệu khai báo nợ và nhóm nợ được xác thực (điểm tối đa)
+    s_debt_decl = 0.0 if hidden else 100.0 if (debts or cic_clean) else 50.0
     s_group = 70.0 if worst_group is None else {1: 100.0, 2: 40.0}.get(worst_group, 0.0)
+    if cic_bad:
+        s_group = 0.0
     monthly_opex = statistics.mean([opex[k] for k in last6]) if last6 else 0
     cash = ctx.get("cash_balance")
     buf = cash / monthly_opex if cash is not None and monthly_opex else None
@@ -286,7 +316,8 @@ def build_core(rows_all, today: date, ctx: dict, lang="vi") -> dict:
     F = round(sum(pscore[k] * PILLAR_W[k] / 100 for k in PILLAR_W))
     S_raw = F_SHARE * F + E_SHARE * E
     I = integ["I"]
-    S = round(S_raw * (0.6 + 0.4 * I))
+    cic_bonus = CIC.bonus(cic) if cic_clean and not integ["critical"] else 0
+    S = min(100, round(S_raw * (0.6 + 0.4 * I)) + cic_bonus)
 
     # ---- hạng, giới hạn, điều kiện loại trực tiếp
     caps = []
@@ -328,11 +359,14 @@ def build_core(rows_all, today: date, ctx: dict, lang="vi") -> dict:
             status = "under_review"
         elif highs == 1:
             cap("integrity_high", "B")
-        if grade == "A" and not (S >= 80 and months_of_data >= 12 and ab_rev >= 0.70 and highs == 0):
+        if cic is not None and cic_group == 2:
+            cap("cic_group2", "B")
+        ab_need = CIC.A_GATE_AB_RELIEF if (cic_clean and cic.get("verified")) else 0.70
+        if grade == "A" and not (S >= 80 and months_of_data >= 12 and ab_rev >= ab_need and highs == 0):
             cap("a_gate", "B")
         if months_of_data < 6:
             status = "building" if status == "ok" else status
-    if integ["critical"] or (worst_group or 0) >= 3:
+    if integ["critical"] or (worst_group or 0) >= 3 or cic_bad:
         grade = "D" if "no_data" not in caps else "E"
         caps.append("knockout")
         status = "blocked"
@@ -340,6 +374,10 @@ def build_core(rows_all, today: date, ctx: dict, lang="vi") -> dict:
             status_reasons += [s["id"] for s in integ["signals"] if s["severity"] == "critical"]
         if (worst_group or 0) >= 3:
             status_reasons.append("debt_group")
+        if cic is not None and ((cic_group or 0) >= 3 or cic_bad):
+            status_reasons.append("cic_verified" if cic.get("verified") else "cic_self_reported")
+            if cic_bad:
+                status_reasons.append("cic_bad_debt_5y")
     if not ctx.get("representation") and status != "blocked":
         status_reasons.append("representation_required")
         if status == "ok":
@@ -386,6 +424,8 @@ def build_core(rows_all, today: date, ctx: dict, lang="vi") -> dict:
         neg["R05"] += S_raw * 0.4 * (1 - I)
     if months_of_data < 12:
         neg["R02"] += 0  # đã tính qua tín hiệu số tháng
+    if cic_bonus:
+        posc["P06"] += cic_bonus
     neg_list = sorted(((c, p) for c, p in neg.items() if p >= 0.5), key=lambda x: -x[1])[:4]
     pos_list = sorted(posc.items(), key=lambda x: -x[1])[:3]
     reason_codes = ([{"code": c, "polarity": "negative", "points": round(p, 1), "text": t(lang, f"rc.{c}")} for c, p in neg_list]
@@ -431,7 +471,7 @@ def build_core(rows_all, today: date, ctx: dict, lang="vi") -> dict:
         "repeat_payer_pct": round(rep_share * 100, 1) if rep_share is not None else None,
         "late_entry_pct": round((1 - timely) * 100, 1) if timely is not None else None,
         "einvoice_share_pct": round(einv_share * 100, 1), "ab_share_pct": round(ab * 100, 1),
-        "integrity_I": I, "existing_debt_service": round(debt_svc),
+        "integrity_I": I, "existing_debt_service": round(debt_svc), "cic_debt_service": cic_svc,
     }
     pillars = []
     for k in PILLAR_W:
@@ -508,6 +548,10 @@ def build_core(rows_all, today: date, ctx: dict, lang="vi") -> dict:
         "representation": ctx.get("representation"),
     }
     sector = integ["sector"]
+    cic_block = CIC.view(ctx, today, lang)
+    cic_block["bonus_points"] = cic_bonus
+    cic_block["badge"] = cic_block["badge"] and "knockout" not in caps
+    cic_block["verified_signals"] = ["debt_declared", "debt_group"] if cic_clean and cic.get("verified") and not hidden else []
     return {
         "business": {"name": ctx.get("name", ""), "tax_code": ctx.get("tax_code", ""), "mst_verified": False,
                      "mst_note": t(lang, "id.mst_pending"), "industry": t(lang, f"industry.{ctx.get('industry_group') or 4}"),
@@ -519,14 +563,14 @@ def build_core(rows_all, today: date, ctx: dict, lang="vi") -> dict:
         "revenue_12m": rev, "avg_monthly_net": avg_net, "reasons": reasons, "reason_codes": reason_codes,
         "suggested_limit": limit, "simplified_appraisal": 0 < limit <= SIMPLIFIED_APPRAISAL,
         "simplified_appraisal_label": t(lang, "limit.simplified") if 0 < limit <= SIMPLIFIED_APPRAISAL else None,
-        "evidence": ev, "metrics": metrics, "pillars": pillars, "integrity": integrity, "pd_band": pd, "assurance": assurance,
+        "evidence": ev, "metrics": metrics, "pillars": pillars, "integrity": integrity, "pd_band": pd, "assurance": assurance, "cic": cic_block,
         "period": {"period_start": assurance["period_from"], "period_end": assurance["period_to"], "data_cut_off": assurance["cutoff"],
                    "freshness_days": fresh_days, "stale": assurance["stale"], "completeness_pct": completeness,
                    "gap_months": gap_months, "onboarding_batch_date": assurance["onboarding_batch_date"]},
         "monthly": [{"month": m["month"], "income": m["income"], "expense": m["expense"], "net": m["income"] - m["expense"]} for m in raw_ms],
         "limit_calc": {"rv": round(Rv), "ncf": round(NCF), "existing_debt_service": round(debt_svc), "pmax": round(Pmax),
                        "l_rev": round(L_rev), "l_ann": round(L_ann), "l_dscr": round(L_dscr), "l_first": round(L_first),
-                       "binding": binding, "haircut": H, "grade_factor": gf, "integrity_multiplier": round(imult, 3),
+                       "cic_debt_service": cic_svc, "binding": binding, "haircut": H, "grade_factor": gf, "integrity_multiplier": round(imult, 3),
                        "dscr": dscr, "min_dscr": MIN_DSCR, "tenor": TENOR, "rate": RATE_PCT, "cap": LIMIT_CAP, "limit": limit,
                        "verified_revenue_12m": ver12},
         "appendix": {"tier_monthly": [{"month": k, **v} for k, v in tier_m.items()],

@@ -4,6 +4,7 @@ import { AlertTriangle, ArrowRight, CheckCircle2, CircleSlash, Download, FileChe
 import { Card, Grade, Badge, Button, useToast, type Tone } from './ui'
 import { api, downloadFile, num, num1, short, vnd } from '../api'
 import { useI18n, useT, type Lang } from '../i18n'
+import { CicBadge, type CicInfo } from './Cic'
 
 /* ---------- API types (all optional: backend v3 may lag) ---------- */
 export interface Signal { id?: string; code?: string; severity?: string; value?: number | string | null; threshold?: number | string | null; text?: string; text_owner?: string; text_bank?: string; evidence_ids?: unknown[] }
@@ -20,6 +21,7 @@ export interface CreditSummary {
   scope_statement?: string; assurance?: string | { scope?: string; limitations?: string[] }; limitations?: string[]
   model?: { model_version?: string; params_hash?: string }; model_version?: string; params_hash?: string; methodology_version?: string
   document?: { id?: string; superseded_by?: string | null }
+  cic?: CicInfo | null
 }
 
 export const sevTone = (s?: string): Tone => s === 'critical' || s === 'high' ? 'danger' : s === 'warn' ? 'warning' : s === 'info' ? 'primary' : 'neutral'
@@ -95,6 +97,7 @@ export function CreditHero({ p }: { p: CreditSummary }) {
             <p className="text-lg md:text-xl font-semibold mt-0.5">{blocked ? c.blocked : building ? c.building : p.grade_label ?? c.gradeLine(p.grade ?? '-')}</p>
             <div className="flex flex-wrap gap-1.5 mt-2">
               <IntegrityChip p={p} dark />
+              <CicBadge cic={p.cic} />
               {delta != null && delta !== 0 && <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${delta > 0 ? 'bg-emerald-500/90' : 'bg-rose-500/90'}`}>{delta > 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}{c.delta(delta > 0 ? `+${Math.round(delta)}` : `${Math.round(delta)}`)}</span>}
               {p.simplified_appraisal && <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/20"><FileCheck2 size={12} />{c.simplified}</span>}
             </div>
@@ -280,26 +283,25 @@ export function AssurancePanel({ p }: { p: CreditSummary }) {
 
 /* ---------- Owner representation (ISA 580 style) and debt self-declaration ---------- */
 export function RepresentationCard() {
-  const { lang } = useI18n(), toast = useToast()
-  const vi = lang === 'vi'
+  const { lang, t } = useI18n(), toast = useToast(), tr = t.rep
   const [rep, setRep] = useState<{ version?: string; title?: string; items?: string[]; accepted?: boolean } | null>(null)
   const [debts, setDebts] = useState<unknown[] | null>(null)
   const [busy, setBusy] = useState(false)
   const load = () => { api(`/representation?lang=${lang}`).then(setRep).catch(() => setRep(null)); api<unknown[]>('/debts').then(setDebts).catch(() => setDebts(null)) }
   useEffect(load, [lang])
   if (!rep || (rep.accepted && debts && debts.length)) return null
-  const run = async (fn: () => Promise<unknown>) => { setBusy(true); try { await fn(); toast(vi ? 'Đã lưu. Tải lại trang để cập nhật hộ chiếu.' : 'Saved. Reload to refresh the passport.'); load() } catch (e) { toast((e as Error).message, false) } finally { setBusy(false) } }
+  const run = async (fn: () => Promise<unknown>) => { setBusy(true); try { await fn(); toast(tr.saved); load() } catch (e) { toast((e as Error).message, false) } finally { setBusy(false) } }
   return (
     <Card className="border border-amber-200 bg-amber-50/60">
-      <h2 className="text-base font-semibold text-deep flex items-center gap-2 mb-2"><FileCheck2 size={18} className="text-amber-600" />{vi ? 'Cần bạn xác nhận trước khi chia sẻ' : 'Your confirmation is needed before sharing'}</h2>
+      <h2 className="text-base font-semibold text-deep flex items-center gap-2 mb-2"><FileCheck2 size={18} className="text-amber-600" />{tr.title}</h2>
       {!rep.accepted && <>
         <p className="text-sm font-medium">{rep.title}</p>
         <ul className="list-disc pl-5 text-sm space-y-1 text-slate-700 my-2">{(rep.items ?? []).map((x, i) => <li key={i}>{x}</li>)}</ul>
-        <Button disabled={busy} onClick={() => run(() => api('/representation', { method: 'POST', body: { version: rep.version, accept_all: true } }))}>{vi ? 'Tôi xác nhận toàn bộ cam kết' : 'I confirm all statements'}</Button>
+        <Button disabled={busy} onClick={() => run(() => api('/representation', { method: 'POST', body: { version: rep.version, accept_all: true } }))}>{tr.confirmAll}</Button>
       </>}
       {debts && !debts.length && <div className="mt-3 text-sm">
-        <p className="text-slate-700 mb-2">{vi ? 'Khai báo khoản vay hiện có (ngân hàng sẽ đối chiếu CIC).' : 'Declare existing loans (the bank will check CIC).'}</p>
-        <Button disabled={busy} onClick={() => run(() => api('/debts', { method: 'POST', body: { none: true } }))}>{vi ? 'Tôi không có khoản vay nào' : 'I have no loans'}</Button>
+        <p className="text-slate-700 mb-2">{tr.debtPrompt}</p>
+        <Button disabled={busy} onClick={() => run(() => api('/debts', { method: 'POST', body: { none: true } }))}>{tr.noLoans}</Button>
       </div>}
     </Card>
   )

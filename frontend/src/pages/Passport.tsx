@@ -18,7 +18,7 @@ export default function Passport() {
       <PageTitle title={t.passport.title} sub={t.passport.sub} />
       <Page f={f} skel={<Skel />}>{p => (
         <div className={`transition-opacity duration-200 ${f.loading ? 'opacity-70' : ''}`}>
-          <PassportView p={p} pdfPath="/passport/pdf" stressPath="/passport/stress" />
+          <PassportView p={p} pdfPath="/passport/pdf" stressPath="/passport/stress" onRefresh={f.reload} />
         </div>
       )}</Page>
     </>

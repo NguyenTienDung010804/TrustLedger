@@ -57,6 +57,12 @@ L = {
         "pts": "điểm", "pd": "Dải PD 12 tháng (tham khảo)",
         "s_rep": "5e. Cam kết của chủ hộ", "rep_ok": "Chủ hộ đã xác nhận cam kết phiên bản {v} lúc {at}.",
         "rep_missing": "CHƯA có cam kết của chủ hộ: hộ chiếu ở trạng thái nháp, không thể chia sẻ.",
+        "s_cic": "5h. Báo cáo tín dụng CIC", "cic_badge": "CÓ CIC XÁC THỰC", "cic_status": "Trạng thái",
+        "cic_date": "Ngày báo cáo", "cic_group": "Nhóm nợ", "cic_score": "Điểm CIC", "cic_out": "Tổng dư nợ",
+        "cic_svc": "Trả nợ hằng tháng", "cic_lenders": "Số tổ chức tín dụng", "cic_bad": "Nợ xấu 5 năm", "cic_card": "Thẻ quá hạn",
+        "cic_bonus": "Điểm cộng", "cic_src": "Nguồn", "yes": "Có", "no": "Không",
+        "cic_st": {"none": "Chưa có", "pending": "Đang tra cứu", "verified": "Đã xác thực", "self_reported": "Chủ hộ tự nhập", "stale": "Quá hạn (> 90 ngày)"},
+        "cic_srcs": {"upload": "PDF CIC do chủ hộ tải lên", "manual": "Nhập tay", "assisted": "Tra cứu hỗ trợ có đồng ý"},
         "s_limits": "5f. Giới hạn của tài liệu", "s_gov": "5g. Mô hình và quản trị", "params": "Mã băm tham số",
         "prev": "Phiên bản trước", "superseded": "Đã được thay thế bởi",
         "method": [
@@ -111,6 +117,12 @@ L = {
         "pos": "Positive factors", "pts": "pts", "pd": "12-month PD band (indicative)",
         "s_rep": "5e. Owner representation", "rep_ok": "The owner confirmed representation version {v} at {at}.",
         "rep_missing": "Owner representation MISSING: the passport is a draft and cannot be shared.",
+        "s_cic": "5h. CIC credit report", "cic_badge": "CIC-BACKED", "cic_status": "Status",
+        "cic_date": "Report date", "cic_group": "Debt group", "cic_score": "CIC score", "cic_out": "Total outstanding",
+        "cic_svc": "Monthly debt service", "cic_lenders": "Lenders", "cic_bad": "Bad debt in 5 years", "cic_card": "Card overdue",
+        "cic_bonus": "Bonus points", "cic_src": "Source", "yes": "Yes", "no": "No",
+        "cic_st": {"none": "None", "pending": "Check in progress", "verified": "Verified", "self_reported": "Self-reported", "stale": "Stale (> 90 days)"},
+        "cic_srcs": {"upload": "CIC PDF uploaded by the owner", "manual": "Entered manually", "assisted": "Assisted check with consent"},
         "s_limits": "5f. Limitations", "s_gov": "5g. Model and governance", "params": "Parameter hash",
         "prev": "Previous versions", "superseded": "Superseded by",
         "method": [
@@ -243,6 +255,13 @@ def render(p: dict, lang: str = "vi", consent: dict | None = None) -> bytes:
         pdf.cell(32, 5, k)
         pdf.set_font("bv", "B", 8)
         pdf.cell(43, 5, v, align="R")
+    cicb = p.get("cic") or {}
+    if cicb.get("badge"):
+        pdf.set_fill_color(*TEAL)
+        pdf.set_text_color(255, 255, 255)
+        pdf.set_font("bv", "B", 7.5)
+        pdf.set_xy(15 + 62, 8)
+        pdf.cell(36, 6, l["cic_badge"], align="C", fill=True)
     pdf.set_y(35)
     pdf.set_text_color(20, 20, 20)
 
@@ -330,7 +349,7 @@ def render(p: dict, lang: str = "vi", consent: dict | None = None) -> bytes:
     pdf.set_font("bv", "", 7)
     rate = num(lc["rate"], lang, 1)
     yr = "năm" if lang == "vi" else "yr"
-    pdf.multi_cell(W, 3.8, f"{l['formula_s']}, I = {num(p.get('integrity_I', 1), lang, 2)}. {l['limit_calc']}: 3·Rv = {vnd(lc['l_rev'])}; "
+    pdf.multi_cell(W, 3.8, f"{l['formula_s']}" + (f" + CIC {(p.get('cic') or {}).get('bonus_points')}" if (p.get('cic') or {}).get('bonus_points') else "") + f", I = {num(p.get('integrity_I', 1), lang, 2)}. {l['limit_calc']}: 3·Rv = {vnd(lc['l_rev'])}; "
                    f"L_ann = {vnd(lc.get('l_ann'))}; L_DSCR = {vnd(lc['l_dscr'])} (NCF {vnd(lc['ncf'])}, Pmax {vnd(lc['pmax'])}, "
                    f"n = {lc['tenor']}, r = {rate}%/{yr}); L_first = {vnd(lc.get('l_first'))}; H = {num(lc['haircut'], lang, 2)}; "
                    f"{l['grade']} {g} × {num(lc['grade_factor'], lang, 2)}; I × {num(lc.get('integrity_multiplier', 1), lang, 2)}."
@@ -483,6 +502,23 @@ def render(p: dict, lang: str = "vi", consent: dict | None = None) -> bytes:
         if vf.get("previous_versions"):
             pdf.multi_cell(W, 3.7, f"• {l['prev']}: " + ", ".join(f"{v['id']} ({v.get('grade')})" for v in vf["previous_versions"]),
                            new_x="LMARGIN", new_y="NEXT")
+        pdf.set_text_color(20, 20, 20)
+
+    # ---------- 5h. CIC ----------
+    if cicb:
+        section(l["s_cic"])
+        yn = lambda v: "-" if v is None else l["yes"] if v else l["no"]  # noqa: E731
+        kv_grid([(l["cic_status"], l["cic_st"].get(cicb.get("status"), cicb.get("status") or "-")),
+                 (l["cic_src"], l["cic_srcs"].get(cicb.get("source"), "-")),
+                 (l["cic_date"], _d(cicb.get("report_date"), lang) if cicb.get("report_date") else "-"),
+                 (l["cic_group"], cicb.get("debt_group") or "-"), (l["cic_score"], cicb.get("cic_score") or "-"),
+                 (l["cic_out"], vnd(cicb.get("total_outstanding"))), (l["cic_svc"], vnd(cicb.get("monthly_debt_service"))),
+                 (l["cic_lenders"], cicb.get("lenders_count") if cicb.get("lenders_count") is not None else "-"),
+                 (l["cic_bad"], yn(cicb.get("has_bad_debt_5y"))), (l["cic_card"], yn(cicb.get("card_overdue"))),
+                 (l["cic_bonus"], f"+{cicb.get('bonus_points', 0)}")], lw=34)
+        pdf.set_font("bv", "", 7)
+        pdf.set_text_color(60, 60, 60)
+        pdf.multi_cell(W, 3.8, cicb.get("note", ""), new_x="LMARGIN", new_y="NEXT")
         pdf.set_text_color(20, 20, 20)
 
     # ---------- 6. Consent ----------

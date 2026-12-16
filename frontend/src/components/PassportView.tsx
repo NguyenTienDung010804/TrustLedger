@@ -5,6 +5,7 @@ import MonthlyChart, { type Month } from './MonthlyChart'
 import { api, downloadFile, fdate, fdatetime, fmonthLong, num, num1, num2, pct, short, vnd } from '../api'
 import { useI18n, useT, type Lang } from '../i18n'
 import { CreditSections, IntegrityChip, type CreditSummary } from './Credit'
+import { CicBadge, CicBlock, CicCard } from './Cic'
 
 /* ---------- API types (every new field optional: backend may lag) ---------- */
 export interface EvidenceSource { kind: string; label?: string; tier?: string; weight?: number; tx_count?: number; amount_share_pct?: number; rationale?: string }
@@ -55,6 +56,7 @@ function Hero({ p }: { p: P }) {
             <div className="flex flex-wrap gap-1.5 mt-3">
               {doc?.valid_until && <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${exp ? 'bg-rose-500/90' : 'bg-emerald-500/90'}`}>{exp ? <ShieldAlert size={12} /> : <BadgeCheck size={12} />}{exp ? tp.expired : tp.valid}</span>}
               {(p.integrity || p.status) && <IntegrityChip p={p} dark />}
+              <CicBadge cic={p.cic} />
               {doc?.sha256 && <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/20"><Fingerprint size={12} />{tp.verifiable} · SHA-256</span>}
             </div>
           </div>
@@ -326,7 +328,7 @@ function Legal({ p }: { p: P }) {
 }
 
 /* ---------- Composite view (HKD + bank) ---------- */
-export function PassportView({ p, pdfPath, stressPath, monthly, extra, audience = 'owner' }: { p: P; pdfPath: string; stressPath?: string; monthly?: Month[]; extra?: ReactNode; audience?: 'owner' | 'bank' }) {
+export function PassportView({ p, pdfPath, stressPath, monthly, extra, audience = 'owner', onRefresh, showCic = true }: { p: P; pdfPath: string; stressPath?: string; monthly?: Month[]; extra?: ReactNode; audience?: 'owner' | 'bank'; onRefresh?: () => void; showCic?: boolean }) {
   const tp = useT().passport
   const months = p.monthly?.length ? p.monthly : monthly ?? []
   return (
@@ -335,6 +337,8 @@ export function PassportView({ p, pdfPath, stressPath, monthly, extra, audience 
       <Actions p={p} pdfPath={pdfPath} />
       {extra}
       {audience === 'bank' && (p.integrity || p.status) && <CreditSections p={p} audience="bank" />}
+      {audience === 'bank' && showCic && p.cic && <CicBlock cic={p.cic} />}
+      {audience === 'owner' && <CicCard cic={p.cic} onChange={onRefresh} />}
       {p.metrics && <MetricsGrid m={p.metrics} />}
       {p.evidence && <EvidenceSection ev={p.evidence} />}
       <div className="grid lg:grid-cols-2 gap-4 items-start">

@@ -137,6 +137,32 @@ class Representation(Base):
     at: Mapped[datetime] = mapped_column(DateTime, default=now_utc)
 
 
+class CicReport(Base):
+    """Báo cáo tín dụng CIC do chủ hộ tự tra cứu và tải lên / nhập tay, hoặc yêu cầu tra cứu hỗ trợ (có đồng ý theo NĐ 13/2023).
+    Không bao giờ lưu tài khoản/mật khẩu CIC. source: upload | manual | assisted."""
+    __tablename__ = "cic_reports"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("businesses.id"), index=True)
+    source: Mapped[str] = mapped_column(String(10), default="manual")
+    report_date: Mapped[date | None] = mapped_column(Date, nullable=True)
+    cic_score: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    score_band: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    debt_group: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    total_outstanding: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    lenders_count: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    monthly_debt_service: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    has_bad_debt_5y: Mapped[bool] = mapped_column(Boolean, default=False)
+    card_overdue: Mapped[bool] = mapped_column(Boolean, default=False)
+    file_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    parsed_ok: Mapped[bool] = mapped_column(Boolean, default=False)
+    verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    request_status: Mapped[str | None] = mapped_column(String(12), nullable=True)
+    consent_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    consent_text: Mapped[str | None] = mapped_column(Text, nullable=True)
+    consent_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, default=now_utc)
+
+
 def audit_hash(prev: str | None, a: "AuditLog") -> str:
     import hashlib
     at = a.at.replace(microsecond=0).isoformat() if a.at else ""
