@@ -1,24 +1,29 @@
 from fastapi import APIRouter, Depends, HTTPException
-from pydantic import BaseModel
+from datetime import timedelta
+from pydantic import BaseModel, Field
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from ..db import get_db
-from ..models import User, Bank, Business
+from ..models import User, Bank, Business, AuditLog, now_utc
 from ..security import hash_pw, verify_pw, make_token, current_user, user_out
 
 router = APIRouter()
 
 
+EMAIL_RE = r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+
+
 class LoginIn(BaseModel):
-    email: str
-    password: str
+    email: str = Field(max_length=200)
+    password: str = Field(max_length=200)
 
 
 class RegisterIn(BaseModel):
-    email: str
-    password: str
-    name: str
-    business_name: str
-    tax_code: str
+    email: str = Field(max_length=200, pattern=EMAIL_RE)
+    password: str = Field(max_length=72)
+    name: str = Field(min_length=1, max_length=200)
+    business_name: str = Field(min_length=1, max_length=200)
+    tax_code: str = Field(pattern=r"^\d{10}(\d{3})?$")
     industry_group: int
     agree: bool
 
@@ -29,9 +34,18 @@ def token_resp(u):
 
 @router.post("/auth/login")
 def login(body: LoginIn, db: Session = Depends(get_db)):
-    u = db.query(User).filter_by(email=body.email.strip().lower()).first()
+    email = body.email.strip().lower()
+    fails = db.query(func.count(AuditLog.id)).filter(AuditLog.action == "auth.login_fail", AuditLog.detail == email,
+                                                     AuditLog.at > now_utc() - timedelta(minutes=15)).scalar()
+    if fails >= 10:
+        raise HTTPException(429, "Đăng nhập sai quá nhiều lần, thử lại sau 15 phút")
+    u = db.query(User).filter_by(email=email).first()
     if not u or not verify_pw(body.password, u.password_hash):
+        db.add(AuditLog(actor_user_id=u.id if u else None, business_id=u.business_id if u else None, action="auth.login_fail", detail=email))
+        db.commit()
         raise HTTPException(401, "Email hoặc mật khẩu không đúng")
+    db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="auth.login", detail="Đăng nhập thành công"))
+    db.commit()
     return token_resp(u)
 
 
@@ -51,6 +65,8 @@ def register(body: RegisterIn, db: Session = Depends(get_db)):
     db.flush()
     u = User(email=email, password_hash=hash_pw(body.password), role="hkd", name=body.name, business_id=b.id)
     db.add(u)
+    db.flush()
+    db.add(AuditLog(actor_user_id=u.id, business_id=b.id, action="auth.register", detail="Đăng ký tài khoản hộ kinh doanh"))
     db.commit()
     return token_resp(u)
 

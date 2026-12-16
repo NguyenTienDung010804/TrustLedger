@@ -49,3 +49,28 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+def migrate():
+    """Nâng cấp nhẹ cho bảng đã tồn tại (create_all không thêm cột/chỉ mục vào bảng cũ). Mỗi lệnh độc lập, lỗi thì bỏ qua."""
+    from sqlalchemy import inspect
+    q = (lambda t: f'"{SCHEMA}".{t}') if SCHEMA else (lambda t: t)
+    stmts = []
+    try:
+        cols = {c["name"] for c in inspect(engine).get_columns("businesses", schema=SCHEMA)}
+    except Exception:
+        cols = set()
+    if cols and "cash_balance" not in cols:
+        stmts.append(f"ALTER TABLE {q('businesses')} ADD COLUMN cash_balance BIGINT")
+    if SCHEMA:
+        stmts.append(f"ALTER TABLE {q('transactions')} ALTER COLUMN amount TYPE BIGINT")
+    stmts += [f"CREATE INDEX IF NOT EXISTS ix_tx_biz_date ON {q('transactions')} (business_id, date)",
+              f"CREATE UNIQUE INDEX IF NOT EXISTS uq_tx_biz_dedup ON {q('transactions')} (business_id, dedup_key)",
+              f"CREATE INDEX IF NOT EXISTS ix_audit_biz_at ON {q('audit_logs')} (business_id, at)",
+              f"CREATE INDEX IF NOT EXISTS ix_audit_actor_at ON {q('audit_logs')} (actor_user_id, at)"]
+    for s in stmts:
+        try:
+            with engine.begin() as c:
+                c.execute(text(s))
+        except Exception as e:
+            print(f"[migrate] bỏ qua: {type(e).__name__}", flush=True)

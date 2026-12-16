@@ -16,7 +16,7 @@ def client():
     if not key:
         raise HTTPException(503, NOKEY)
     import anthropic
-    return anthropic.Anthropic(api_key=key)
+    return anthropic.Anthropic(api_key=key, timeout=45, max_retries=1)
 
 
 def _text(resp) -> str:
@@ -29,7 +29,7 @@ def chat(summary: str, messages: list[dict]) -> str:
               "Không đưa ra lời khuyên đầu tư (cổ phiếu, tiền mã hóa, v.v.). Chỉ dựa trên dữ liệu sau, không bịa số liệu.\n\n" + summary)
     try:
         r = c.messages.create(model=MODEL, max_tokens=1024, system=system,
-                              messages=[{"role": m["role"], "content": m["content"]} for m in messages if m["role"] in ("user", "assistant")])
+                              messages=[{"role": m["role"], "content": m["content"]} for m in messages if m.get("role") in ("user", "assistant")])
     except HTTPException:
         raise
     except Exception as e:

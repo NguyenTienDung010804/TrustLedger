@@ -1,27 +1,32 @@
-import os
 import json
-from datetime import datetime, timedelta
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
+from datetime import timedelta
+from typing import Literal
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
-from sqlalchemy import or_
+from sqlalchemy import or_, func
 from sqlalchemy.orm import Session
 from ..db import engine, get_db
-from ..models import Transaction, Consent, Bank, AuditLog, User
+from ..models import Transaction, Consent, Bank, AuditLog, User, now_utc, iso_z
 from ..security import current_hkd, bearer, current_user
 from ..services import analytics as A, ingest as I, ai
 from ..services.classifier import CATEGORIES
 
 router = APIRouter()
 
+SCOPES = ("passport", "monthly", "health", "stress")
+AI_LIMIT_PER_HOUR = 30
+
 
 @router.get("/health")
 def health(cred: HTTPAuthorizationCredentials = Depends(bearer), db: Session = Depends(get_db)):
+    import os
+    base = {"status": "degraded" if os.getenv("BOOT_ERROR") else "ok", "db": engine.dialect.name}
     if not cred:
-        return {"status": "ok", "db": engine.dialect.name, "boot_error": os.getenv("BOOT_ERROR")}
+        return base
     u = current_user(cred, db)
     if u.role != "hkd":
-        return {"status": "ok", "db": engine.dialect.name, "boot_error": os.getenv("BOOT_ERROR")}
+        return base
     return {**A.health(db, u.business_id), "status": "ok"}
 
 
@@ -31,7 +36,8 @@ def dashboard(u: User = Depends(current_hkd), db: Session = Depends(get_db)):
 
 
 @router.get("/transactions")
-def transactions(q: str = "", category: str = "", page: int = 1, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+def transactions(q: str = Query("", max_length=100), category: str = "", page: int = Query(1, ge=1, le=100000),
+                 u: User = Depends(current_hkd), db: Session = Depends(get_db)):
     qq = db.query(Transaction).filter_by(business_id=u.business_id)
     if q:
         like = f"%{q}%"
@@ -39,12 +45,12 @@ def transactions(q: str = "", category: str = "", page: int = 1, u: User = Depen
     if category:
         qq = qq.filter(Transaction.category == category)
     total = qq.count()
-    items = qq.order_by(Transaction.date.desc(), Transaction.id.desc()).offset((max(page, 1) - 1) * 20).limit(20).all()
+    items = qq.order_by(Transaction.date.desc(), Transaction.id.desc()).offset((page - 1) * 20).limit(20).all()
     return {"items": [A.tx_out(t) for t in items], "total": total}
 
 
 class CatIn(BaseModel):
-    category: str
+    category: str = Field(max_length=60)
 
 
 @router.patch("/transactions/{tid}")
@@ -54,7 +60,11 @@ def patch_tx(tid: int, body: CatIn, u: User = Depends(current_hkd), db: Session 
         raise HTTPException(404, "Không tìm thấy giao dịch")
     if body.category not in CATEGORIES:
         raise HTTPException(422, "Danh mục không hợp lệ")
+    old = t.category
     t.category, t.category_by = body.category, "user"
+    if old != body.category:
+        db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="tx.recategorize",
+                        detail=f"Giao dịch #{tid}: {old} → {body.category}"))
     db.commit()
     return A.tx_out(t)
 
@@ -64,56 +74,99 @@ def categories(u: User = Depends(current_hkd)):
     return CATEGORIES
 
 
+MAX_FILE = 2 * 1024 * 1024
+
+
 @router.post("/ingest/file")
 async def ingest_file(file: UploadFile = File(...), u: User = Depends(current_hkd), db: Session = Depends(get_db)):
-    data = await file.read()
+    data = await file.read(MAX_FILE + 1)
+    if len(data) > MAX_FILE:
+        raise HTTPException(413, "Tệp quá lớn (tối đa 2 MB)")
     try:
         rows = I.read_file(file.filename or "", data)
     except ValueError as e:
         raise HTTPException(422, str(e))
     except Exception:
         raise HTTPException(422, "Không đọc được tệp, vui lòng kiểm tra định dạng")
+    if not rows:
+        raise HTTPException(422, "Không tìm thấy cột Ngày và Số tiền trong tệp")
+    if len(rows) > I.MAX_ROWS:
+        raise HTTPException(413, f"Tệp có quá nhiều dòng (tối đa {I.MAX_ROWS})")
     added, dup = I.insert_rows(db, u.business_id, rows, "file")
-    db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="ingest.file", detail=f"{file.filename}: +{added}"))
+    db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="ingest.file",
+                    detail=f"Nhập tệp {(file.filename or '')[:200]}: thêm {added}, trùng {dup}"))
     db.commit()
     return {"added": added, "duplicates": dup}
 
 
+def ai_guard(db, u: User, action: str, detail: str):
+    """Giới hạn lượt gọi AI theo người dùng (đếm AuditLog, chạy được trên serverless) và ghi nhật ký."""
+    n = db.query(func.count(AuditLog.id)).filter(AuditLog.actor_user_id == u.id, AuditLog.action.like("ai.%"),
+                                                 AuditLog.at > now_utc() - timedelta(hours=1)).scalar()
+    if n >= AI_LIMIT_PER_HOUR:
+        raise HTTPException(429, "Bạn đã dùng AI quá nhiều, thử lại sau ít phút")
+    db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action=action, detail=detail))
+    db.commit()
+
+
+MAX_IMG = 5 * 1024 * 1024
+MAGIC = [(b"\xff\xd8\xff", "image/jpeg"), (b"\x89PNG\r\n\x1a\n", "image/png"), (b"GIF87a", "image/gif"), (b"GIF89a", "image/gif")]
+
+
+def sniff_image(data: bytes) -> str | None:
+    for sig, mt in MAGIC:
+        if data.startswith(sig):
+            return mt
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
 @router.post("/ingest/photo")
-async def ingest_photo(image: UploadFile = File(None), file: UploadFile = File(None), u: User = Depends(current_hkd)):
+async def ingest_photo(image: UploadFile = File(None), file: UploadFile = File(None), u: User = Depends(current_hkd),
+                       db: Session = Depends(get_db)):
     up = image or file
     if not up:
         raise HTTPException(422, "Thiếu ảnh tải lên")
     ai.client()  # 503 sớm nếu thiếu key
-    mt = up.content_type if (up.content_type or "").startswith("image/") else "image/jpeg"
-    return {"draft": ai.photo(await up.read(), mt)}
+    data = await up.read(MAX_IMG + 1)
+    if len(data) > MAX_IMG:
+        raise HTTPException(413, "Ảnh quá lớn (tối đa 5 MB)")
+    mt = sniff_image(data)
+    if not mt:
+        raise HTTPException(415, "Định dạng ảnh không hỗ trợ")
+    ai_guard(db, u, "ai.photo", "Đọc ảnh chứng từ bằng AI")
+    return {"draft": ai.photo(data, mt)}
 
 
 class PhotoItem(BaseModel):
-    date: str
-    amount: float
-    direction: str = "in"
-    description: str = ""
+    date: str = Field(max_length=30)
+    amount: float = Field(gt=0, le=10_000_000_000)
+    direction: Literal["in", "out"] = "in"
+    description: str = Field("", max_length=400)
 
 
 class ConfirmIn(BaseModel):
-    items: list[PhotoItem]
+    items: list[PhotoItem] = Field(min_length=1, max_length=200)
 
 
 @router.post("/ingest/photo/confirm")
 def photo_confirm(body: ConfirmIn, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
     try:
-        rows = [{"date": I.parse_date(i.date), "amount": int(abs(i.amount)), "direction": "out" if i.direction == "out" else "in",
+        rows = [{"date": I.parse_date(i.date), "amount": int(round(i.amount)), "direction": i.direction,
                  "description": i.description, "counterparty": ""} for i in body.items]
     except ValueError as e:
         raise HTTPException(422, str(e))
-    added, _ = I.insert_rows(db, u.business_id, rows, "photo")
+    added, dup = I.insert_rows(db, u.business_id, rows, "photo")
+    db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="ingest.photo_confirm", detail=f"Xác nhận giao dịch từ ảnh: thêm {added}"))
+    db.commit()
     return {"added": added}
 
 
 @router.get("/forecast")
-def forecast(days: int = 30, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
-    return A.forecast(db, u.business_id, 90 if days >= 90 else 30)
+def forecast(days: int = 30, opening_balance: int | None = Query(None, ge=-1_000_000_000_000, le=1_000_000_000_000),
+             u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+    return A.forecast(db, u.business_id, 90 if days >= 90 else 30, opening_balance)
 
 
 @router.get("/trust")
@@ -127,8 +180,9 @@ def s1a(u: User = Depends(current_hkd), db: Session = Depends(get_db)):
 
 
 @router.get("/books/s2a")
-def s2a(u: User = Depends(current_hkd), db: Session = Depends(get_db)):
-    return A.books_s2a(db, u.business_id)
+def s2a(year: int | None = Query(None, ge=2000, le=2100), quarter: int | None = Query(None, ge=1, le=4),
+        u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+    return A.books_s2a(db, u.business_id, year, quarter)
 
 
 @router.get("/passport")
@@ -137,9 +191,9 @@ def passport(u: User = Depends(current_hkd), db: Session = Depends(get_db)):
 
 
 class StressIn(BaseModel):
-    loan_amount: float
-    months: int
-    rate_pct: float
+    loan_amount: float = Field(gt=0, le=50_000_000_000)
+    months: int = Field(ge=1, le=360)
+    rate_pct: float = Field(ge=0, le=50)
 
 
 @router.post("/passport/stress")
@@ -149,7 +203,7 @@ def stress(body: StressIn, u: User = Depends(current_hkd), db: Session = Depends
 
 def consent_out(c: Consent):
     return {"id": c.id, "bank_id": c.bank_id, "bank_name": c.bank.name, "scopes": c.scopes, "purpose": c.purpose,
-            "expires_at": c.expires_at.isoformat(), "revoked_at": c.revoked_at.isoformat() if c.revoked_at else None, "active": c.active}
+            "created_at": iso_z(c.created_at), "expires_at": iso_z(c.expires_at), "revoked_at": iso_z(c.revoked_at), "active": c.active}
 
 
 @router.get("/consents")
@@ -160,9 +214,12 @@ def list_consents(u: User = Depends(current_hkd), db: Session = Depends(get_db))
 
 class ConsentIn(BaseModel):
     bank_id: int
-    scopes: list[str] = Field(default_factory=list)
-    purpose: str = ""
+    scopes: list[str] = Field(default_factory=list, max_length=10)
+    purpose: str = Field("", max_length=300)
     days: int
+
+
+SCOPE_VI = {"passport": "hộ chiếu tín dụng", "monthly": "thu chi theo tháng", "health": "sức khỏe tài chính", "stress": "thử sức chịu tải khoản vay"}
 
 
 @router.post("/consents")
@@ -171,13 +228,24 @@ def create_consent(body: ConsentIn, u: User = Depends(current_hkd), db: Session 
         raise HTTPException(422, "Thời hạn chia sẻ tối đa là 180 ngày")
     if body.days < 1:
         raise HTTPException(422, "Thời hạn chia sẻ phải từ 1 ngày trở lên")
-    if not db.get(Bank, body.bank_id):
+    scopes = list(dict.fromkeys(body.scopes))
+    if not scopes or any(s not in SCOPES for s in scopes):
+        raise HTTPException(422, "Phạm vi chia sẻ không hợp lệ")
+    bank = db.get(Bank, body.bank_id)
+    if not bank:
         raise HTTPException(404, "Không tìm thấy ngân hàng")
-    now = datetime.utcnow()
-    c = Consent(business_id=u.business_id, bank_id=body.bank_id, scopes_json=json.dumps(body.scopes), purpose=body.purpose,
+    now = now_utc()
+    # Mỗi ngân hàng chỉ có 1 quyền đang hiệu lực: thu hồi quyền cũ
+    olds = db.query(Consent).filter(Consent.business_id == u.business_id, Consent.bank_id == body.bank_id,
+                                    Consent.revoked_at.is_(None), Consent.expires_at > now).all()
+    for o in olds:
+        o.revoked_at = now
+    c = Consent(business_id=u.business_id, bank_id=body.bank_id, scopes_json=json.dumps(scopes), purpose=body.purpose.strip(),
                 created_at=now, expires_at=now + timedelta(days=body.days))
     db.add(c)
-    db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="consent.create", detail=f"bank {body.bank_id}, {body.days} ngày"))
+    db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="consent.create",
+                    detail=f"Cấp quyền cho {bank.name} ({body.days} ngày): " + ", ".join(SCOPE_VI[s] for s in scopes)
+                    + (f"; thay thế {len(olds)} quyền cũ" if olds else "")))
     db.commit()
     return consent_out(c)
 
@@ -188,22 +256,52 @@ def revoke(cid: int, u: User = Depends(current_hkd), db: Session = Depends(get_d
     if not c or c.business_id != u.business_id:
         raise HTTPException(404, "Không tìm thấy quyền chia sẻ")
     if not c.revoked_at:
-        c.revoked_at = datetime.utcnow()
-        db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="consent.revoke", detail=f"consent {cid}"))
+        c.revoked_at = now_utc()
+        db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="consent.revoke", detail=f"Thu hồi quyền của {c.bank.name}"))
         db.commit()
     return consent_out(c)
 
 
+ACTION_VI = {"auth.login": "Đăng nhập", "auth.login_fail": "Đăng nhập thất bại", "auth.register": "Đăng ký tài khoản",
+             "consent.create": "Cấp quyền chia sẻ", "consent.revoke": "Thu hồi quyền chia sẻ", "tx.recategorize": "Đổi danh mục giao dịch",
+             "ingest.file": "Nhập tệp giao dịch", "ingest.photo_confirm": "Nhập giao dịch từ ảnh", "ai.chat": "Hỏi trợ lý AI",
+             "ai.photo": "Đọc ảnh bằng AI", "bank.view_profile": "Ngân hàng xem hồ sơ", "bank.list_profiles": "Ngân hàng xem danh sách",
+             "bank.stress": "Ngân hàng thử sức chịu tải", "bank.access_denied": "Ngân hàng bị từ chối truy cập"}
+
+
+@router.get("/audit")
+def audit(u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+    rows = (db.query(AuditLog, User, Bank).outerjoin(User, User.id == AuditLog.actor_user_id).outerjoin(Bank, Bank.id == User.bank_id)
+            .filter(AuditLog.business_id == u.business_id).order_by(AuditLog.at.desc(), AuditLog.id.desc()).limit(50).all())
+    out = []
+    for a, usr, bank in rows:
+        actor = bank.name if bank else (usr.name if usr else "Hệ thống")
+        detail = a.detail if a.action != "auth.login_fail" else "Sai mật khẩu"
+        out.append({"at": iso_z(a.at), "action": a.action, "label": ACTION_VI.get(a.action, a.action), "actor_name": actor,
+                    "is_bank": bool(bank), "detail": detail})
+    return out
+
+
+class Msg(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=2000)
+
+
 class ChatIn(BaseModel):
-    messages: list[dict]
+    messages: list[Msg] = Field(min_length=1, max_length=20)
 
 
 @router.post("/ai/chat")
 def chat(body: ChatIn, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+    if body.messages[-1].role != "user":
+        raise HTTPException(422, "Tin nhắn cuối phải là câu hỏi của bạn")
     ai.client()
-    d, h, p = A.dashboard(db, u.business_id), A.health(db, u.business_id), A.passport(db, u.business_id)
+    ai_guard(db, u, "ai.chat", "Hỏi trợ lý AI")
+    c = A.ctx(db, u.business_id)
+    d, p = A.dashboard(db, u.business_id, c), A.passport(db, u.business_id, c)
+    h = A.health(db, u.business_id, c)
     summary = (f"Doanh nghiệp: {p['business']['name']}. Thu 30 ngày: {d['income']} đ, chi: {d['expense']} đ, ròng: {d['net']} đ. "
-               f"Doanh thu 12 tháng: {d['revenue_12m']} đ ({d['threshold_pct']}% ngưỡng 1 tỷ). Điểm sức khỏe tài chính: {h['score']}/100 hạng {h['grade']}. "
+               f"Doanh thu 12 tháng: {d['revenue_12m']} đ ({d['threshold_pct']}% ngưỡng 1 tỷ). Điểm sức khỏe tài chính: {h['score']}/100 hạng {p['grade']}. "
                + " ".join(f"{x['name']} {x['score']}/{x['max']}: {x['reason']}" for x in h["pillars"])
                + f" Theo tháng: {json.dumps(d['monthly'], ensure_ascii=False)}")
-    return {"reply": ai.chat(summary, body.messages)}
+    return {"reply": ai.chat(summary, [m.model_dump() for m in body.messages])}

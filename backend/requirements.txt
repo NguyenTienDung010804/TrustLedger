@@ -11,3 +11,4 @@ python-dotenv
 pytest
 httpx
 psycopg[binary]
+defusedxml

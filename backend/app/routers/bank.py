@@ -1,20 +1,25 @@
-from datetime import datetime
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, joinedload
 from ..db import get_db
-from ..models import Consent, Business, User, AuditLog
+from ..models import Consent, Business, User, AuditLog, Bank, now_utc, iso_z
 from ..security import current_bank
 from ..services import analytics as A
-from .hkd import consent_out, StressIn
+from .hkd import consent_out, StressIn, SCOPE_VI
 
 router = APIRouter()
 
 
+def bank_name(db, u):
+    b = db.get(Bank, u.bank_id)
+    return b.name if b else "Ngân hàng"
+
+
 def active_consent(db, u, bid):
     c = (db.query(Consent).filter(Consent.business_id == bid, Consent.bank_id == u.bank_id, Consent.revoked_at.is_(None),
-                                  Consent.expires_at > datetime.utcnow()).order_by(Consent.expires_at.desc()).first())
+                                  Consent.expires_at > now_utc()).order_by(Consent.expires_at.desc()).first())
     if not c:
-        db.add(AuditLog(actor_user_id=u.id, business_id=bid, action="bank.access_denied", detail=f"bank {u.bank_id}"))
+        db.add(AuditLog(actor_user_id=u.id, business_id=bid, action="bank.access_denied",
+                        detail=f"{bank_name(db, u)} truy cập khi chưa có quyền"))
         db.commit()
         raise HTTPException(403, "Doanh nghiệp chưa cấp quyền hoặc đã thu hồi quyền chia sẻ dữ liệu")
     return c
@@ -22,30 +27,50 @@ def active_consent(db, u, bid):
 
 @router.get("/bank/profiles")
 def profiles(u: User = Depends(current_bank), db: Session = Depends(get_db)):
-    cs = db.query(Consent).filter(Consent.bank_id == u.bank_id, Consent.revoked_at.is_(None), Consent.expires_at > datetime.utcnow()).all()
+    cs = (db.query(Consent, Business).join(Business, Business.id == Consent.business_id).options(joinedload(Consent.bank))
+          .filter(Consent.bank_id == u.bank_id, Consent.revoked_at.is_(None), Consent.expires_at > now_utc())
+          .order_by(Consent.business_id, Consent.expires_at.desc()).all())
     out, seen = [], set()
-    for c in cs:
-        if c.business_id in seen:
+    name = bank_name(db, u)
+    for c, b in cs:
+        if b.id in seen:
             continue
-        seen.add(c.business_id)
-        b = db.get(Business, c.business_id)
-        p = A.passport(db, b.id)
-        out.append({"business_id": b.id, "name": b.name, "industry": p["business"]["industry"], "score": p["score"], "grade": p["grade"],
-                    "expires_at": c.expires_at.isoformat()})
+        seen.add(b.id)
+        row = {"business_id": b.id, "name": b.name, "industry": A.INDUSTRY.get(b.industry_group, ""), "score": None, "grade": None,
+               "scopes": c.scopes, "expires_at": iso_z(c.expires_at)}
+        if "passport" in c.scopes:
+            p = A.passport(db, b.id)
+            row["score"], row["grade"] = p["score"], p["grade"]
+        out.append(row)
+        db.add(AuditLog(actor_user_id=u.id, business_id=b.id, action="bank.list_profiles", detail=f"{name} xem danh sách hồ sơ"))
+    db.commit()
     return out
 
 
 @router.get("/bank/profiles/{bid}")
 def profile(bid: int, u: User = Depends(current_bank), db: Session = Depends(get_db)):
     c = active_consent(db, u, bid)
-    db.add(AuditLog(actor_user_id=u.id, business_id=bid, action="bank.view_profile", detail=f"bank {u.bank_id}"))
+    sc = c.scopes
+    db.add(AuditLog(actor_user_id=u.id, business_id=bid, action="bank.view_profile",
+                    detail=f"{bank_name(db, u)} xem " + ", ".join(SCOPE_VI.get(s, s) for s in sc if s != "stress")))
     db.commit()
-    return {"passport": A.passport(db, bid), "monthly": A.monthly(db, bid), "health": A.health(db, bid), "consent": consent_out(c)}
+    out = {"consent": consent_out(c)}
+    ctx = A.ctx(db, bid)
+    if "passport" in sc:
+        out["passport"] = A.passport(db, bid, ctx)
+    if "monthly" in sc:
+        out["monthly"] = A.monthly_rows(*ctx)
+    if "health" in sc:
+        out["health"] = A.health(db, bid, ctx)
+    return out
 
 
 @router.post("/bank/profiles/{bid}/stress")
 def bank_stress(bid: int, body: StressIn, u: User = Depends(current_bank), db: Session = Depends(get_db)):
-    active_consent(db, u, bid)
-    db.add(AuditLog(actor_user_id=u.id, business_id=bid, action="bank.stress", detail=f"{body.loan_amount}"))
+    c = active_consent(db, u, bid)
+    if "stress" not in c.scopes:
+        raise HTTPException(403, "Doanh nghiệp không chia sẻ phạm vi này")
+    db.add(AuditLog(actor_user_id=u.id, business_id=bid, action="bank.stress",
+                    detail=f"{bank_name(db, u)} thử khoản vay " + f"{round(body.loan_amount):,}".replace(",", ".") + " đ"))
     db.commit()
     return A.stress(db, bid, body.loan_amount, body.months, body.rate_pct)

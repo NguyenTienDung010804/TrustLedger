@@ -1,7 +1,7 @@
 import json
 import random
 from datetime import date, datetime, timedelta
-from .models import Bank, Business, User, Transaction, Consent, AuditLog
+from .models import Bank, Business, User, Transaction, Consent, AuditLog, now_utc
 from .security import hash_pw
 from .services.classifier import classify
 from .services.anomaly import mad_flags
@@ -27,7 +27,8 @@ NAMES = ["Nguyễn Văn An", "Trần Thị Bích", "Lê Hoàng Nam", "Phạm Min
 
 
 def gen(db, key, p, bid, rnd):
-    today = date.today()
+    from .services.analytics import today_vn
+    today = today_vn()
     start = today - timedelta(days=364)
     rows = []
 
@@ -91,8 +92,8 @@ def seed(db):
         gen(db, k, p, b.id, random.Random(1000 + i))
     db.add(User(email="canbo@nganhangxanh.vn", password_hash=hash_pw(PW), role="bank", name="Cán bộ Ngân hàng Xanh", bank_id=xanh.id))
     db.add(User(email="canbo@nganhangsao.vn", password_hash=hash_pw(PW), role="bank", name="Cán bộ Ngân hàng Sao", bank_id=sao.id))
-    now = datetime.utcnow()
-    db.add(Consent(business_id=biz["cafe"].id, bank_id=xanh.id, scopes_json=json.dumps(["passport", "monthly", "health"]),
+    now = now_utc()
+    db.add(Consent(business_id=biz["cafe"].id, bank_id=xanh.id, scopes_json=json.dumps(["passport", "monthly", "health", "stress"]),
                    purpose="Thẩm định khoản vay vốn lưu động", created_at=now, expires_at=now + timedelta(days=90)))
     db.add(AuditLog(business_id=biz["cafe"].id, action="consent.create", detail="Cấp quyền cho Ngân hàng Xanh Demo (90 ngày)"))
     db.commit()

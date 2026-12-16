@@ -1,28 +1,87 @@
+import logging
+import os
+import re
+import traceback
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from .db import Base, engine, SessionLocal, ensure_schema
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from .db import Base, engine, SessionLocal, ensure_schema, migrate, DATABASE_URL
 from . import models  # noqa
 from .seed import seed
 from .routers import auth, hkd, bank
 
+log = logging.getLogger("trustledger")
+_BOOTED = False
+
+
+def boot():
+    """Khởi tạo CSDL đúng 1 lần mỗi tiến trình (dùng chung cho uvicorn và Vercel)."""
+    global _BOOTED
+    if _BOOTED:
+        return
+    _BOOTED = True
+    try:
+        ensure_schema()
+        if not (os.getenv("SKIP_MIGRATE") == "1" and not DATABASE_URL.startswith("sqlite")):
+            Base.metadata.create_all(engine)
+            migrate()
+        with SessionLocal() as db:
+            seed(db)
+    except Exception as e:  # không làm sập app; chỉ ghi log (đã che mật khẩu)
+        err = re.sub(r"://[^@]*@", "://***@", f"{type(e).__name__}: {e}")[:400]
+        os.environ["BOOT_ERROR"] = err
+        print(f"[boot] BOOT_ERROR {err}", flush=True)
+
 
 @asynccontextmanager
 async def lifespan(app):
-    try:
-        ensure_schema()
-        Base.metadata.create_all(engine)
-        with SessionLocal() as db:
-            seed(db)
-    except Exception as e:  # không làm sập app; /api/v1/health báo lỗi (đã che mật khẩu)
-        import os, re
-        os.environ["BOOT_ERROR"] = re.sub(r"://[^@]*@", "://***@", f"{type(e).__name__}: {e}")[:400]
+    boot()
     yield
 
 
 app = FastAPI(title="TrustLedger v2", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
                    allow_methods=["*"], allow_headers=["*"], allow_credentials=True)
+
+FIELD_VI = {"email": "Email", "password": "Mật khẩu", "name": "Họ tên", "business_name": "Tên cơ sở kinh doanh",
+            "tax_code": "Mã số thuế", "industry_group": "Nhóm ngành", "agree": "Đồng ý điều khoản", "bank_id": "Ngân hàng",
+            "scopes": "Phạm vi chia sẻ", "purpose": "Mục đích", "days": "Thời hạn", "loan_amount": "Số tiền vay",
+            "months": "Kỳ hạn (tháng)", "rate_pct": "Lãi suất", "messages": "Tin nhắn", "content": "Nội dung tin nhắn",
+            "role": "Vai trò tin nhắn", "items": "Danh sách giao dịch", "amount": "Số tiền", "date": "Ngày",
+            "direction": "Loại thu/chi", "description": "Mô tả", "category": "Danh mục", "file": "Tệp", "image": "Ảnh",
+            "year": "Năm", "quarter": "Quý", "opening_balance": "Số dư đầu kỳ", "page": "Trang"}
+
+
+@app.exception_handler(RequestValidationError)
+async def _validation(request: Request, exc: RequestValidationError):
+    errs = exc.errors()
+    fields = []
+    for e in errs:
+        loc = [str(x) for x in e.get("loc", []) if not isinstance(x, int) and x not in ("body", "query", "path")]
+        f = FIELD_VI.get(loc[-1], loc[-1]) if loc else "yêu cầu"
+        if f not in fields:
+            fields.append(f)
+    clean = [{"loc": e.get("loc"), "type": e.get("type")} for e in errs]
+    return JSONResponse(status_code=422, content={"detail": "Dữ liệu không hợp lệ: " + ", ".join(fields or ["yêu cầu"]), "errors": clean})
+
+
+@app.exception_handler(StarletteHTTPException)
+async def _http(request: Request, exc: StarletteHTTPException):
+    d = exc.detail
+    if exc.status_code == 404 and d in (None, "Not Found"):
+        d = "Không tìm thấy"
+    elif exc.status_code == 405:
+        d = "Phương thức không hỗ trợ"
+    return JSONResponse(status_code=exc.status_code, content={"detail": d}, headers=getattr(exc, "headers", None))
+
+
+@app.exception_handler(Exception)
+async def _any(request: Request, exc: Exception):
+    print("[error] " + "".join(traceback.format_exception(exc))[-2000:], flush=True)
+    return JSONResponse(status_code=500, content={"detail": "Hệ thống đang bận, vui lòng thử lại"})
 
 
 for r in (auth.router, hkd.router, bank.router):

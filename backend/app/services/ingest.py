@@ -1,8 +1,9 @@
 import csv
 import io
 import re
-import xml.etree.ElementTree as ET
+from defusedxml import ElementTree as ET
 from datetime import date, datetime
+from sqlalchemy.exc import IntegrityError
 from ..models import Transaction
 from .classifier import classify, norm
 from .anomaly import recompute
@@ -81,7 +82,7 @@ def read_file(name: str, data: bytes) -> list[dict]:
         return canon_rows(list(csv.DictReader(io.StringIO(text), dialect=dialect)))
     if low.endswith(".xlsx"):
         import openpyxl
-        ws = openpyxl.load_workbook(io.BytesIO(data), data_only=True).active
+        ws = openpyxl.load_workbook(io.BytesIO(data), data_only=True, read_only=True).active
         rows = list(ws.iter_rows(values_only=True))
         if not rows:
             return []
@@ -102,21 +103,45 @@ def key_of(bid, r):
     return f"{bid}|{r['date']}|{r['amount']}|{r['direction']}|{norm(r['description'])[:40]}"
 
 
+MAX_ROWS = 5000
+
+
+def _tx(bid, r, k, source):
+    return Transaction(business_id=bid, date=r["date"], amount=r["amount"], direction=r["direction"],
+                       description=r["description"][:400], counterparty=r.get("counterparty", "")[:200],
+                       category=classify(r["description"], r["direction"]), category_by="rule",
+                       source_kind=source, dedup_key=k)
+
+
 def insert_rows(db, bid: int, rows: list[dict], source: str) -> tuple[int, int]:
-    existing = {k for (k,) in db.query(Transaction.dedup_key).filter_by(business_id=bid).all()}
-    added = dup = 0
+    keys = {key_of(bid, r) for r in rows}
+    existing = set()
+    kl = list(keys)
+    for i in range(0, len(kl), 500):
+        existing |= {k for (k,) in db.query(Transaction.dedup_key).filter(Transaction.business_id == bid,
+                                                                             Transaction.dedup_key.in_(kl[i:i + 500])).all()}
+    new, dup = [], 0
     for r in rows:
         k = key_of(bid, r)
         if k in existing:
             dup += 1
             continue
         existing.add(k)
-        db.add(Transaction(business_id=bid, date=r["date"], amount=r["amount"], direction=r["direction"],
-                           description=r["description"], counterparty=r.get("counterparty", ""),
-                           category=classify(r["description"], r["direction"]), category_by="rule",
-                           source_kind=source, dedup_key=k))
-        added += 1
-    db.flush()
+        new.append((r, k))
+    try:
+        db.add_all([_tx(bid, r, k, source) for r, k in new])
+        db.flush()
+        added = len(new)
+    except IntegrityError:  # tải lên đồng thời: chèn từng dòng, bỏ dòng trùng
+        db.rollback()
+        added = 0
+        for r, k in new:
+            try:
+                with db.begin_nested():
+                    db.add(_tx(bid, r, k, source))
+                added += 1
+            except IntegrityError:
+                dup += 1
     recompute(db, bid)
     db.commit()
     return added, dup

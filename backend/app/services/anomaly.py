@@ -16,8 +16,17 @@ def mad_flags(values: list[float], threshold: float = 3.5) -> list[bool]:
 
 
 def recompute(db, business_id: int):
-    from ..models import Transaction
+    """Đánh dấu bất thường cho 365 ngày gần nhất; chỉ đọc (id, amount)."""
+    from datetime import timedelta
+    from sqlalchemy import update
+    from ..models import Transaction as T
+    from .analytics import today_vn
+    since = today_vn() - timedelta(days=365)
     for d in ("in", "out"):
-        rows = db.query(Transaction).filter_by(business_id=business_id, direction=d).all()
-        for r, f in zip(rows, mad_flags([float(x.amount) for x in rows])):
-            r.is_anomaly = f
+        rows = db.query(T.id, T.amount, T.is_anomaly).filter(T.business_id == business_id, T.direction == d, T.date >= since).all()
+        flags = mad_flags([float(a) for _, a, _ in rows])
+        on = [i for (i, _, old), f in zip(rows, flags) if f and not old]
+        off = [i for (i, _, old), f in zip(rows, flags) if not f and old]
+        for ids, v in ((on, True), (off, False)):
+            for j in range(0, len(ids), 500):
+                db.execute(update(T).where(T.id.in_(ids[j:j + 500])).values(is_anomaly=v))

@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useLocation } from 'react-router-dom'
 import { api, clearSession, getStoredUser, getToken, setSession, type User } from './api'
 
 interface Ctx { user: User | null; login: (e: string, p: string) => Promise<User>; register: (b: Record<string, unknown>) => Promise<User>; logout: () => void }
@@ -22,7 +22,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
 export function Guard({ role, children }: { role: 'hkd' | 'bank'; children: ReactNode }) {
   const { user } = useAuth()
-  if (!user) return <Navigate to="/login" replace />
+  const loc = useLocation()
+  if (!user) return <Navigate to={`/login?next=${encodeURIComponent(loc.pathname + loc.search)}`} replace />
   if (user.role !== role) return <Navigate to={homeFor(user)} replace />
   return <>{children}</>
 }

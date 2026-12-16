@@ -1,52 +1,46 @@
-import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { ArrowDownLeft, ArrowUpRight, Wallet, AlertTriangle } from 'lucide-react'
-import { Card, PageTitle, Page, useFetch, Skeleton } from '../components/ui'
-import { short, vnd, fdate, type Tx } from '../api'
+import { useEffect } from 'react'
+import { ArrowDownLeft, ArrowUpRight, Wallet, TrendingUp, Upload } from 'lucide-react'
+import { Card, PageTitle, Page, useFetch, Skeleton, Stat, EmptyState } from '../components/ui'
+import { TxRow } from '../components/TxRow'
+import MonthlyChart from '../components/MonthlyChart'
+import { short, vnd, type Tx } from '../api'
+import { warmRoutes } from '../routes'
 
 interface D { income: number; expense: number; net: number; revenue_12m: number; threshold_pct: number; monthly: { month: string; income: number; expense: number }[]; recent: Tx[] }
 
-export function TxRow({ t }: { t: Tx }) {
-  return (
-    <div className="flex items-center gap-3 py-2.5 border-b border-slate-100 last:border-0">
-      <span className={`h-9 w-9 rounded-xl grid place-items-center shrink-0 ${t.direction === 'in' ? 'bg-emerald-100 text-emerald-600' : 'bg-rose-100 text-rose-600'}`}>{t.direction === 'in' ? <ArrowDownLeft size={18} /> : <ArrowUpRight size={18} />}</span>
-      <div className="min-w-0 flex-1"><p className="text-sm font-medium truncate">{t.description}</p><p className="text-xs text-slate-500">{fdate(t.date)} · {t.category ?? 'Chưa phân loại'}</p></div>
-      {t.is_anomaly && <AlertTriangle size={16} className="text-amber-500" />}
-      <span className={`text-sm font-semibold ${t.direction === 'in' ? 'text-emerald-600' : 'text-rose-600'}`}>{t.direction === 'in' ? '+' : '-'}{vnd(t.amount)}</span>
-    </div>
-  )
-}
+const Money = ({ v }: { v: number }) => <><span className="md:hidden">{short(v)}</span><span className="hidden md:inline">{vnd(v)}</span></>
 
 export default function Dashboard() {
   const f = useFetch<D>('/dashboard')
+  useEffect(() => {
+    const w = window as Window & { requestIdleCallback?: (cb: () => void) => number }
+    const run = () => warmRoutes()
+    if (w.requestIdleCallback) w.requestIdleCallback(run); else setTimeout(run, 1500)
+  }, [])
   return (
     <>
       <PageTitle title="Tổng quan" sub="Tình hình kinh doanh tháng này" />
-      <Page f={f} skel={<div className="space-y-3"><div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-24" />)}</div><Skeleton className="h-72" /></div>}>
+      <Page f={f} skel={<div className="space-y-3"><div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-28" />)}</div><Skeleton className="h-72" /></div>}>
         {d => {
+          const empty = !d.recent.length && !d.revenue_12m && !d.income && !d.expense
+          if (empty) return <Card><EmptyState icon={<Upload size={22} />} title="Chưa có dữ liệu" hint="Tải file sao kê hoặc chụp ảnh hóa đơn để bắt đầu ghi sổ tự động." to="/app/upload" cta="Nhập dữ liệu ngay" /></Card>
           const pct = Math.min(100, d.threshold_pct)
-          const kp = [
-            { l: 'Thu', v: d.income, c: 'from-emerald-500 to-teal-500', i: ArrowDownLeft },
-            { l: 'Chi', v: d.expense, c: 'from-rose-500 to-orange-500', i: ArrowUpRight },
-            { l: 'Lãi ròng', v: d.net, c: 'from-primary to-accent', i: Wallet },
-            { l: 'Doanh thu 12 tháng', v: d.revenue_12m, c: 'from-deep to-primary', i: Wallet },
-          ]
+          const m = d.monthly, prev = m[m.length - 2]
           return (
             <div className="space-y-4">
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                {kp.map(k => (
-                  <div key={k.l} className={`rounded-2xl p-4 text-white bg-gradient-to-br ${k.c} shadow-lg`}><k.i size={18} className="opacity-80" /><p className="text-xs opacity-90 mt-2">{k.l}</p><p className="text-lg md:text-xl font-bold">{short(k.v)}</p></div>
-                ))}
+                <Stat label="Thu" value={<Money v={d.income} />} icon={<ArrowDownLeft size={16} />} tone="success" sub={prev && <>Tháng trước {short(prev.income)}</>} />
+                <Stat label="Chi" value={<Money v={d.expense} />} icon={<ArrowUpRight size={16} />} tone="danger" sub={prev && <>Tháng trước {short(prev.expense)}</>} />
+                <Stat label="Lãi ròng" value={<Money v={d.net} />} icon={<Wallet size={16} />} tone={d.net >= 0 ? 'primary' : 'danger'} />
+                <Stat label="Doanh thu 12 tháng" value={<Money v={d.revenue_12m} />} icon={<TrendingUp size={16} />} tone="primary" />
               </div>
               <Card>
-                <div className="flex justify-between text-sm mb-2"><span className="font-semibold">Ngưỡng 1 tỷ đồng/năm</span><span className="text-slate-500">{d.threshold_pct.toFixed(1)}%</span></div>
-                <div className="h-3 rounded-full bg-slate-200 overflow-hidden"><div className={`h-full rounded-full ${pct > 85 ? 'bg-gradient-to-r from-amber-400 to-red-500' : 'bg-gradient-to-r from-primary to-accent'}`} style={{ width: pct + '%' }} /></div>
-                <p className="text-xs text-slate-500 mt-2">{vnd(d.revenue_12m)} / 1.000.000.000 ₫</p>
+                <div className="flex justify-between text-sm mb-2"><span className="font-semibold">Ngưỡng doanh thu 1 tỷ đồng/năm</span><span className="text-muted tabular-nums">{d.threshold_pct.toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%</span></div>
+                <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}><div className={`h-full rounded-full ${pct > 85 ? 'bg-gradient-to-r from-amber-500 to-red-600' : 'bg-gradient-to-r from-primary to-accent'}`} style={{ width: pct + '%' }} /></div>
+                <p className="text-xs text-muted mt-2 tabular-nums">{vnd(d.revenue_12m)} / 1.000.000.000 ₫</p>
               </Card>
-              <Card>
-                <h2 className="font-semibold mb-3">Thu chi theo tháng</h2>
-                <div className="h-64"><ResponsiveContainer><BarChart data={d.monthly}><CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e2e8f0" /><XAxis dataKey="month" tick={{ fontSize: 11 }} tickFormatter={m => m.slice(5)} /><YAxis tick={{ fontSize: 11 }} tickFormatter={short} width={48} /><Tooltip formatter={v => vnd(Number(v))} /><Bar dataKey="income" name="Thu" fill="#2563EB" radius={[6, 6, 0, 0]} /><Bar dataKey="expense" name="Chi" fill="#06B6D4" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div>
-              </Card>
-              <Card><h2 className="font-semibold mb-2">Giao dịch gần đây</h2>{d.recent.length ? d.recent.map(t => <TxRow key={t.id} t={t} />) : <p className="text-sm text-slate-500">Chưa có giao dịch.</p>}</Card>
+              {m.length > 0 && <Card><MonthlyChart data={m} /></Card>}
+              <Card><h2 className="text-base font-semibold mb-2">Giao dịch gần đây</h2>{d.recent.length ? d.recent.map(t => <TxRow key={t.id} t={t} />) : <p className="text-sm text-muted">Chưa có giao dịch.</p>}</Card>
             </div>
           )
         }}

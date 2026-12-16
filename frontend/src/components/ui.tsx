@@ -1,47 +1,194 @@
-import { useEffect, useState, useCallback, type ReactNode } from 'react'
-import { AlertTriangle, Lock } from 'lucide-react'
+import { Component, createContext, useCallback, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ErrorInfo, type ReactNode } from 'react'
+import { AlertTriangle, CheckCircle2, Lock, RefreshCw, X } from 'lucide-react'
+import { Link } from 'react-router-dom'
 import { api, ApiError } from '../api'
 
-export const Skeleton = ({ className = 'h-24' }: { className?: string }) => <div className={`skeleton ${className}`} />
+export const Skeleton = ({ className = 'h-24' }: { className?: string }) => <div className={`skeleton ${className}`} aria-hidden />
+
+/* ---------- data fetching with cache, abort, background revalidation ---------- */
+const cache = new Map<string, unknown>()
+const inflight = new Map<string, Promise<unknown>>()
+
+export function prefetch(path: string) {
+  if (cache.has(path) || inflight.has(path)) return
+  const p = api(path).then(d => { cache.set(path, d); return d }).catch(() => undefined).finally(() => inflight.delete(path))
+  inflight.set(path, p)
+}
+export const invalidate = (prefix = '') => { for (const k of [...cache.keys()]) if (k.startsWith(prefix)) cache.delete(k) }
+export const clearCache = () => cache.clear()
 
 export function useFetch<T>(path: string | null) {
-  const [data, setData] = useState<T | null>(null)
+  const [data, setDataState] = useState<T | null>(() => (path ? (cache.get(path) as T) ?? null : null))
   const [error, setError] = useState<ApiError | null>(null)
   const [loading, setLoading] = useState(!!path)
-  const load = useCallback(() => {
-    if (!path) return
+  const [tick, setTick] = useState(0)
+  const pathRef = useRef(path)
+  pathRef.current = path
+
+  useEffect(() => {
+    if (!path) { setLoading(false); return }
+    const ctrl = new AbortController()
+    const cached = cache.get(path) as T | undefined
+    if (cached !== undefined) setDataState(cached) // otherwise keep previous data (keepPreviousData)
     setLoading(true); setError(null)
-    api<T>(path).then(setData).catch(e => setError(e instanceof ApiError ? e : new ApiError(0, String(e)))).finally(() => setLoading(false))
-  }, [path])
-  useEffect(() => { load() }, [load])
-  return { data, error, loading, reload: load, setData }
+    api<T>(path, { signal: ctrl.signal })
+      .then(d => { cache.set(path, d); if (!ctrl.signal.aborted) setDataState(d) })
+      .catch(e => { if (ctrl.signal.aborted || (e as Error)?.name === 'AbortError') return; setError(e instanceof ApiError ? e : new ApiError(0, String(e))) })
+      .finally(() => { if (!ctrl.signal.aborted) setLoading(false) })
+    return () => ctrl.abort()
+  }, [path, tick])
+
+  const reload = useCallback(() => setTick(t => t + 1), [])
+  const setData = useCallback((u: T | null | ((d: T | null) => T | null)) => {
+    setDataState(prev => {
+      const next = typeof u === 'function' ? (u as (d: T | null) => T | null)(prev) : u
+      if (pathRef.current) { if (next == null) cache.delete(pathRef.current); else cache.set(pathRef.current, next) }
+      return next
+    })
+  }, [])
+  return { data, error, loading, reload, setData }
 }
 
-export const Card = ({ children, className = '' }: { children: ReactNode; className?: string }) => <div className={`glass rounded-2xl p-4 md:p-5 ${className}`}>{children}</div>
+/* ---------- layout primitives ---------- */
+export const Card = ({ children, className = '' }: { children: ReactNode; className?: string }) => <div className={`card p-4 md:p-5 ${className}`}>{children}</div>
 
-export const PageTitle = ({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) => (
-  <div className="flex items-start justify-between gap-3 mb-4">
-    <div><h1 className="text-xl md:text-2xl font-bold text-deep">{title}</h1>{sub && <p className="text-sm text-slate-500">{sub}</p>}</div>
-    {right}
+export const PageTitle = ({ title, sub, right }: { title: string; sub?: string; right?: ReactNode }) => {
+  useEffect(() => { document.title = `${title} · TrustLedger` }, [title])
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-3 mb-5">
+      <div><h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-deep">{title}</h1>{sub && <p className="text-sm text-muted mt-1">{sub}</p>}</div>
+      {right}
+    </div>
+  )
+}
+
+export const RouteSkeleton = () => (
+  <div className="space-y-4" aria-busy="true" aria-label="Đang tải">
+    <Skeleton className="h-9 w-56" />
+    <Skeleton className="h-32" />
+    <Skeleton className="h-64" />
   </div>
 )
 
 export const ErrorBox = ({ error, onRetry }: { error: ApiError; onRetry?: () => void }) => (
-  <div className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 flex items-center gap-3">
+  <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 flex items-center gap-3">
     <AlertTriangle size={18} /> <span className="flex-1">{error.message}</span>
     {onRetry && <button className="btn btn-ghost !py-1" onClick={onRetry}>Thử lại</button>}
   </div>
 )
 
 export const Locked = ({ msg }: { msg: string }) => (
-  <Card className="text-center py-12"><Lock className="mx-auto text-slate-400 mb-3" size={40} /><p className="font-semibold text-slate-700">Hồ sơ đã khóa</p><p className="text-sm text-slate-500 mt-1">{msg}</p></Card>
+  <Card className="text-center py-12"><Lock className="mx-auto text-slate-400 mb-3" size={40} /><p className="font-semibold text-slate-700">Hồ sơ đã khóa</p><p className="text-sm text-muted mt-1">{msg}</p></Card>
 )
 
-const gradeColor: Record<string, string> = { A: 'bg-emerald-500', B: 'bg-lime-500', C: 'bg-amber-500', D: 'bg-orange-500', E: 'bg-red-500' }
-export const Grade = ({ g, size = 'h-10 w-10 text-lg' }: { g?: string; size?: string }) => <span className={`inline-flex items-center justify-center rounded-xl text-white font-bold ${size} ${gradeColor[g ?? ''] ?? 'bg-slate-400'}`}>{g ?? '-'}</span>
+const gradeColor: Record<string, string> = { A: 'bg-emerald-600', B: 'bg-lime-600', C: 'bg-amber-600', D: 'bg-orange-600', E: 'bg-red-600' }
+export const Grade = ({ g, size = 'h-10 w-10 text-lg' }: { g?: string; size?: string }) => <span aria-label={`Hạng ${g ?? '-'}`} className={`inline-flex items-center justify-center rounded-xl text-white font-bold ${size} ${gradeColor[g ?? ''] ?? 'bg-slate-500'}`}>{g ?? '-'}</span>
 
 export function Page<T>({ f, children, skel }: { f: ReturnType<typeof useFetch<T>>; children: (d: T) => ReactNode; skel?: ReactNode }) {
-  if (f.error) return <ErrorBox error={f.error} onRetry={f.reload} />
+  if (f.error && !f.data) return <ErrorBox error={f.error} onRetry={f.reload} />
   if (!f.data) return <>{skel ?? <div className="space-y-3"><Skeleton className="h-28" /><Skeleton className="h-64" /></div>}</>
   return <>{children(f.data)}</>
+}
+
+/* ---------- design primitives ---------- */
+export type Tone = 'neutral' | 'primary' | 'success' | 'danger' | 'warning'
+const toneCls: Record<Tone, string> = {
+  neutral: 'bg-slate-100 text-slate-700', primary: 'bg-blue-50 text-primary', success: 'bg-emerald-50 text-emerald-700',
+  danger: 'bg-rose-50 text-rose-700', warning: 'bg-amber-50 text-amber-800',
+}
+export const Badge = ({ tone = 'neutral', children, className = '' }: { tone?: Tone; children: ReactNode; className?: string }) =>
+  <span className={`inline-flex items-center gap-1 text-xs font-medium px-2 py-0.5 rounded-full ${toneCls[tone]} ${className}`}>{children}</span>
+
+export function Stat({ label, value, sub, icon, tone = 'primary', delta }: { label: string; value: ReactNode; sub?: ReactNode; icon?: ReactNode; tone?: Tone; delta?: number | null }) {
+  return (
+    <div className="card p-4">
+      <div className="flex items-center justify-between gap-2">
+        <span className="label">{label}</span>
+        {icon && <span className={`h-8 w-8 rounded-lg grid place-items-center ${toneCls[tone]}`}>{icon}</span>}
+      </div>
+      <p className="mt-2 text-lg md:text-xl font-semibold tabular-nums text-slate-900 truncate">{value}</p>
+      <div className="mt-1 flex items-center gap-2 text-xs text-muted min-h-4">
+        {delta != null && isFinite(delta) && <Badge tone={delta >= 0 ? 'success' : 'danger'}>{delta >= 0 ? '▲' : '▼'} {Math.abs(delta).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%</Badge>}
+        {sub}
+      </div>
+    </div>
+  )
+}
+
+export function Segmented<V extends string | number>({ value, options, onChange, label }: { value: V; options: { v: V; l: string }[]; onChange: (v: V) => void; label: string }) {
+  return (
+    <div role="tablist" aria-label={label} className="inline-flex rounded-xl bg-slate-100 p-1 no-print">
+      {options.map(o => (
+        <button key={String(o.v)} role="tab" aria-selected={value === o.v} onClick={() => onChange(o.v)}
+          className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition ${value === o.v ? 'bg-white text-deep shadow-sm' : 'text-slate-600 hover:text-slate-900'}`}>{o.l}</button>
+      ))}
+    </div>
+  )
+}
+
+export function EmptyState({ icon, title, hint, to, cta }: { icon?: ReactNode; title: string; hint?: string; to?: string; cta?: string }) {
+  return (
+    <div className="text-center py-10 px-4">
+      {icon && <div className="mx-auto mb-3 h-12 w-12 rounded-2xl bg-blue-50 text-primary grid place-items-center">{icon}</div>}
+      <p className="font-semibold text-slate-800">{title}</p>
+      {hint && <p className="text-sm text-muted mt-1 max-w-sm mx-auto">{hint}</p>}
+      {to && cta && <Link to={to} className="btn btn-primary mt-4">{cta}</Link>}
+    </div>
+  )
+}
+
+type Variant = 'primary' | 'ghost' | 'danger'
+export const Button = ({ variant = 'primary', loading, children, className = '', ...p }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: Variant; loading?: boolean }) => (
+  <button {...p} disabled={p.disabled || loading} className={`btn btn-${variant} ${className}`}>{loading && <Spinner />}{children}</button>
+)
+export const Spinner = ({ className = 'h-4 w-4' }: { className?: string }) => <span aria-hidden className={`inline-block animate-spin rounded-full border-2 border-current border-r-transparent ${className}`} />
+
+/* ---------- toast ---------- */
+type ToastT = { id: number; ok: boolean; text: string }
+const ToastCtx = createContext<(text: string, ok?: boolean) => void>(() => {})
+export const useToast = () => useContext(ToastCtx)
+export function ToastProvider({ children }: { children: ReactNode }) {
+  const [items, setItems] = useState<ToastT[]>([])
+  const push = useCallback((text: string, ok = true) => {
+    const id = Date.now() + Math.random()
+    setItems(s => [...s.slice(-2), { id, ok, text }])
+    setTimeout(() => setItems(s => s.filter(t => t.id !== id)), 4000)
+  }, [])
+  return (
+    <ToastCtx.Provider value={push}>
+      {children}
+      <div aria-live="polite" className="fixed z-50 left-1/2 -translate-x-1/2 bottom-24 md:bottom-6 flex flex-col gap-2 w-[min(92vw,420px)] pointer-events-none">
+        {items.map(t => (
+          <div key={t.id} role={t.ok ? 'status' : 'alert'} className="toast pointer-events-auto flex items-start gap-2 rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-xl">
+            {t.ok ? <CheckCircle2 size={18} className="text-emerald-400 shrink-0" /> : <AlertTriangle size={18} className="text-amber-400 shrink-0" />}
+            <span className="flex-1">{t.text}</span>
+            <button aria-label="Đóng" onClick={() => setItems(s => s.filter(x => x.id !== t.id))}><X size={16} /></button>
+          </div>
+        ))}
+      </div>
+    </ToastCtx.Provider>
+  )
+}
+
+/* ---------- error boundary (handles stale chunks after deploy) ---------- */
+export class ErrorBoundary extends Component<{ children: ReactNode }, { err: Error | null }> {
+  state = { err: null as Error | null }
+  static getDerivedStateFromError(err: Error) { return { err } }
+  componentDidCatch(err: Error, _info: ErrorInfo) {
+    if (/dynamically imported module|Importing a module script failed|Failed to fetch/i.test(err.message) && !sessionStorage.getItem('tl_chunk_reload')) {
+      sessionStorage.setItem('tl_chunk_reload', '1'); location.reload()
+    }
+  }
+  render() {
+    if (!this.state.err) return this.props.children
+    return (
+      <div className="min-h-[50vh] grid place-items-center p-6">
+        <div className="card p-6 text-center max-w-sm">
+          <AlertTriangle className="mx-auto text-amber-600 mb-2" size={32} />
+          <p className="font-semibold">Có lỗi xảy ra</p><p className="text-sm text-muted mt-1">Vui lòng tải lại trang.</p>
+          <button className="btn btn-primary mt-4" onClick={() => { sessionStorage.removeItem('tl_chunk_reload'); location.reload() }}><RefreshCw size={16} />Tải lại</button>
+        </div>
+      </div>
+    )
+  }
 }
