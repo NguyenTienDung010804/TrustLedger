@@ -36,7 +36,7 @@ const vi = {
     navHome: 'Trang chủ', features: 'Tính năng', how: 'Cách hoạt động', security: 'Bảo mật',
     login: 'Đăng nhập', start: 'Bắt đầu miễn phí', demo: 'Xem demo 1 chạm',
     pill: 'Hộ chiếu tín dụng cho mọi hộ kinh doanh',
-    h1a: 'Dòng tiền là uy tín.', h1b: 'Có hộ chiếu, dễ vay vốn.',
+    h1a: 'Dòng tiền là uy tín.', h1b: 'Có hộ chiếu, vay dễ.',
     lead: 'Hàng triệu tiểu thương bị từ chối vay không phải vì không trả được nợ, mà vì không chứng minh được. TrustLedger biến tiền bán hàng mỗi ngày thành hộ chiếu tín dụng có kiểm chứng — để bạn vay được với điều kiện công bằng, và chỉ chia sẻ với ngân hàng bạn chọn.',
     checks: ['Không cần thẻ', 'Dữ liệu thuộc về bạn', 'Thu hồi bất cứ lúc nào'],
     pvTitle: 'HỘ CHIẾU TÍN DỤNG', pvBiz: 'Quán cà phê Mộc', pvSub: 'Dịch vụ ăn uống · 12 tháng dữ liệu', pvScore: 'Điểm tín dụng', pvLimit: 'Hạn mức đề xuất',
