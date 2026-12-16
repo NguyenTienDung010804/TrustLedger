@@ -10,6 +10,7 @@ export const loaders = {
   '/app/books': () => import('./pages/Books'),
   '/app/consent': () => import('./pages/Consent'),
   '/app/assistant': () => import('./pages/Assistant'),
+  '/app/agents': () => import('./pages/Agents'),
   '/bank': () => import('./pages/Bank'),
 } as const
 export type RoutePath = keyof typeof loaders

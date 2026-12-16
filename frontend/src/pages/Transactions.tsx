@@ -47,7 +47,7 @@ export default function Transactions() {
               {t.source_kind && tt.source[t.source_kind] && <Badge>{tt.source[t.source_kind]}</Badge>}
               <select aria-label={tt.category} className="input !w-auto !py-1 text-xs" value={t.category ?? ''} onChange={e => setCat(t, e.target.value)}>
                 {!t.category && <option value="">{tr.common.uncategorized}</option>}
-                {(cats.data ?? (t.category ? [t.category] : [])).map(c => <option key={c}>{c}</option>)}
+                {(cats.data ?? (t.category ? [t.category] : [])).map(c => <option key={c} value={c}>{tr.common.cats[c] ?? c}</option>)}
               </select>
               <span className={`text-sm font-semibold w-36 text-right tabular-nums ${t.direction === 'in' ? 'text-emerald-700' : 'text-rose-700'}`}>{t.direction === 'in' ? '+' : '−'}{vnd(t.amount)}</span>
             </div>

@@ -11,7 +11,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from .db import Base, engine, SessionLocal, ensure_schema, migrate, DATABASE_URL
 from . import models  # noqa
 from .seed import seed
-from .routers import auth, hkd, bank, public
+from .routers import auth, hkd, bank, public, agents
 
 log = logging.getLogger("trustledger")
 _BOOTED = False
@@ -86,5 +86,5 @@ async def _any(request: Request, exc: Exception):
     return JSONResponse(status_code=500, content={"detail": "Hệ thống đang bận, vui lòng thử lại"})
 
 
-for r in (auth.router, hkd.router, bank.router, public.router):
+for r in (auth.router, hkd.router, bank.router, public.router, agents.router):
     app.include_router(r, prefix="/api/v1")

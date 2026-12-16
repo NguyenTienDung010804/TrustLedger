@@ -34,7 +34,7 @@ Không nên tin sổ tự khai, và hộ chiếu không phải là sổ. Hộ ch
 22 quy tắc (IG01 đến IG22), mỗi quy tắc có ngưỡng, mức độ và tác động (chi tiết trong METHODOLOGY mục 5): vòng tiền, dòng tiền hai chiều, chuyển nội bộ, làm đẹp số liệu trước khi phát hành, dồn doanh thu cuối tháng, chia nhỏ sát ngưỡng 10 triệu và 400 triệu, trùng tệp và trùng giao dịch, ghi lùi ngày, sửa hàng loạt, Benford, số tròn, tập trung bên trả, biên lợi nhuận lệch ngành, lệch tờ khai thuế, nợ ẩn, sai tên chủ tài khoản, tiền vào ra nhanh, đổi hành vi đột ngột, số dư sao kê, hủy hóa đơn, tạo lại hộ chiếu nhiều lần. Ngân hàng thấy **toàn bộ** danh sách kiểm tra (đạt, không đạt, không áp dụng), không chỉ những gì bị cảnh báo; ngoại lệ không bao giờ bị ẩn.
 
 ### 6. Red-team result on the seeded fraud profile
-Hồ sơ "Shop Thời Trang Hoa Mai" được dựng để lừa hệ thống: doanh thu 30 ngày tăng gấp khoảng 3,2 lần, 4 cặp vòng tiền 80 triệu với cùng một người, khoảng 25% doanh thu ghi lùi 45 đến 90 ngày, 70% số tròn trên tệp/ảnh, và khoản trả góp 8,5 triệu/tháng không khai báo. Kết quả thực tế khi chạy:
+Hồ sơ "Urban Thread Boutique" được dựng để lừa hệ thống: doanh thu 30 ngày tăng gấp khoảng 3,2 lần, 4 cặp vòng tiền 80 triệu với cùng một người, khoảng 25% doanh thu ghi lùi 45 đến 90 ngày, 70% số tròn trên tệp/ảnh, và khoản trả góp 8,5 triệu/tháng không khai báo. Kết quả thực tế khi chạy:
 - IG16 nợ ẩn: critical; IG01 vòng tiền (30% doanh thu): high; IG04 tăng đột biến (3,26 lần): high; IG09 ghi muộn (25%): high; IG02, IG12, IG14: warn; IG08: info.
 - I = 0, hạng D, hạn mức 0, trạng thái "blocked"; tạo quyền chia sẻ trả 409 `passport_blocked`.
 - Hồ sơ trung thực (quán cà phê) cùng bộ quy tắc: I = 1, không cảnh báo, hạng B.

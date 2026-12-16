@@ -24,10 +24,10 @@ MARGIN_BANDS = {"fnb": (0.40, 0.70), "grocery": (0.08, 0.30), "agri": (0.08, 0.3
 RETAIL_SECTORS = {"fnb", "grocery", "agri", "fashion"}
 SECTOR_OF_GROUP = {1: "grocery", 2: "services", 3: "fnb", 4: "other"}
 STRUCT_THRESHOLDS = (10_000_000, 400_000_000)  # bước xác thực sinh trắc học 10tr; báo cáo giao dịch tiền mặt 400tr (TT 09/2023)
-LOAN_RE = re.compile(r"\b(tra no|tra goc|goc|lai vay|vay|khoan vay|tra gop)\b")
+LOAN_RE = re.compile(r"\b(tra no|tra goc|goc|lai vay|vay|khoan vay|tra gop|loan|loans|installment|repayment)\b")
 LENDER_RE = re.compile(r"\b(ngan hang|bank|tai chinh|finance|credit|tin dung)\b")
 CP_STRIP = re.compile(r"\b(ct tnhh|cong ty|ctcp|hkd|ck|chuyen khoan|ib|mbvcb|ft\d+)\b")
-ANON = {"", "khach le", "-", "khong ro"}
+ANON = {"", "khach le", "-", "khong ro", "walk in customer", "walk in", "unknown"}
 INTERNAL_CATS = {"internal_transfer", "Chuyển nội bộ"}
 
 

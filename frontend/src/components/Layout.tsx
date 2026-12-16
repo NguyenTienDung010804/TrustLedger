@@ -20,6 +20,7 @@ const hkd = (n: N): Item[] => [
   { to: '/app/trust', label: n.trust, short: n.trust, icon: ShieldCheck },
   { to: '/app/books', label: n.books, short: n.books, icon: BookOpen },
   { to: '/app/consent', label: n.consent, short: n.consentShort, icon: KeyRound },
+  { to: '/app/agents', label: n.agents, short: n.agents, icon: Bot },
   { to: '/app/assistant', label: n.assistant, short: n.assistantShort, icon: Bot },
 ]
 const bank = (n: N): Item[] => [{ to: '/bank', label: n.bankProfiles, short: n.bankShort, icon: Landmark, end: true }]
@@ -32,6 +33,8 @@ export default function Layout({ kind }: { kind: 'hkd' | 'bank' }) {
   const t = useT()
   const nav = useNavigate()
   const { pathname } = useLocation()
+  const firstNav = useRef(true)
+  useEffect(() => { if (firstNav.current) { firstNav.current = false; return } document.getElementById('main')?.focus({ preventScroll: true }) }, [pathname])
   const [more, setMore] = useState(false)
   const [menu, setMenu] = useState(false)
   const sheetRef = useRef<HTMLDivElement>(null)

@@ -75,6 +75,7 @@ export function CicCard({ cic, onChange }: { cic?: CicInfo | null; onChange?: ()
   const [form, setForm] = useState(emptyForm)
   const [consent, setConsent] = useState(false)
   const [draftId, setDraftId] = useState<number | string | null>(null)
+  const [dateErr, setDateErr] = useState(false)
   const load = () => { api<CicList | CicRecord[]>('/cic').then(d => setList(Array.isArray(d) ? { reports: d } : d)).catch(() => setList(null)) }
   useEffect(load, [])
   const done = (msg: string) => { toast(msg); invalidate('/passport'); load(); onChange?.() }
@@ -92,22 +93,31 @@ export function CicCard({ cic, onChange }: { cic?: CicInfo | null; onChange?: ()
     }, t.uploaded)
   }
   const n = (v: string) => v === '' ? null : Number(v.replace(/\D/g, '')) || 0
-  const submitManual = () => run(() => api('/cic/manual', { body: {
+  const submitManual = () => {
+    if (!form.report_date) { setDateErr(true); document.getElementById('cic-report-date')?.focus(); return }
+    return run(() => api('/cic/manual', { body: {
     ...(draftId != null ? { report_id: draftId } : {}),
     report_date: form.report_date || null, debt_group: form.debt_group, cic_score: n(form.cic_score), total_outstanding: n(form.total_outstanding) ?? 0,
     monthly_debt_service: n(form.monthly_debt_service) ?? 0, lenders_count: n(form.lenders_count) ?? 0, has_bad_debt_5y: form.has_bad_debt_5y, card_overdue: form.card_overdue,
   } }).then(() => { setMode('none'); setDraftId(null) }), t.saved)
+  }
   const request = () => run(() => api('/cic/request', { body: { consent: true, consent_version: list?.consent_version ?? 'CIC-CONSENT-1.0' } }), t.requested)
   const del = (id: number | string) => run(() => api(`/cic/${id}`, { method: 'DELETE' }), t.deleted)
 
   const c: CicInfo = cic ?? { status: 'none' }
   const reports = list?.reports ?? []
   const pendingReq = (list?.requests ?? []).find(r => (r.request_status ?? r.status) === 'pending' || (r.request_status ?? r.status) === 'processing')
-  const txt = (k: keyof typeof emptyForm, label: string, numeric = true) => (
-    <label className="text-xs font-medium text-slate-600">{label}
-      <input className="input mt-1 tabular-nums" inputMode={numeric ? 'numeric' : undefined} type={k === 'report_date' ? 'date' : 'text'} value={String(form[k])} onChange={e => setForm(f => ({ ...f, [k]: e.target.value }))} />
-    </label>
-  )
+  const txt = (k: keyof typeof emptyForm, label: string, numeric = true) => {
+    const isDate = k === 'report_date', err = isDate && dateErr
+    return (
+      <label className="text-xs font-medium text-slate-600">{label}{isDate && <span className="text-rose-600" aria-hidden> *</span>}
+        <input id={isDate ? 'cic-report-date' : undefined} className="input mt-1 tabular-nums" inputMode={numeric ? 'numeric' : undefined} type={isDate ? 'date' : 'text'} required={isDate}
+          aria-invalid={err || undefined} aria-describedby={err ? 'cic-report-date-err' : undefined} value={String(form[k])}
+          onChange={e => { if (isDate && e.target.value) setDateErr(false); setForm(f => ({ ...f, [k]: e.target.value })) }} />
+        {err && <span id="cic-report-date-err" role="alert" className="block mt-1 text-xs font-normal text-rose-700">{t.dateRequired}</span>}
+      </label>
+    )
+  }
   return (
     <Card>
       <Head cic={c} />

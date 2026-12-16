@@ -1,6 +1,7 @@
 @import "tailwindcss";
+@font-face { font-family: "BVP Fallback"; src: local("Arial"); size-adjust: 104%; ascent-override: 95%; }
 @theme {
-  --font-sans: "Be Vietnam Pro", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Be Vietnam Pro", "BVP Fallback", ui-sans-serif, system-ui, sans-serif;
   --color-primary: #2563EB;
   --color-deep: #1E3A8A;
   --color-accent: #06B6D4;
@@ -28,7 +29,7 @@ body { background: #F8FAFC; color: #0f172a; font-family: var(--font-sans); -webk
 .btn-danger { background:#E11D48; color:#fff; }
 .btn-danger:hover:not(:disabled) { background:#BE123C; }
 .input { width:100%; padding:.6rem .8rem; border-radius:.75rem; border:1px solid #cbd5e1; background:#fff; font-size:.95rem; outline:none; }
-.input:focus { border-color:#2563EB; box-shadow:0 0 0 3px rgba(37,99,235,.15); }
+.input:focus { border-color:#2563EB; box-shadow:0 0 0 3px rgba(37,99,235,.45); }
 .input[aria-invalid="true"] { border-color:#E11D48; }
 .skeleton { background: linear-gradient(90deg,#e2e8f0,#f1f5f9,#e2e8f0); background-size:200% 100%; animation: sk 1.4s infinite; border-radius:.75rem; }
 @keyframes sk { 0%{background-position:200% 0} 100%{background-position:-200% 0} }

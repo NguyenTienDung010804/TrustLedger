@@ -164,13 +164,13 @@ def test_suggestions_simulation_and_anti_gaming():
 def seeded(client):  # noqa: F811
     out = {}
     with SessionLocal() as db:
-        for k in ("cafe", "nongsan", "thoitrang", "taphoa"):
-            out[k] = A.passport(db, biz_id(f"{k}@demo.vn"), lang="en")
+        for k in ("cafe", "produce", "fashion", "grocery"):
+            out[k] = A.passport(db, biz_id(f"{k}@demo.trustledger.app"), lang="en")
     return out
 
 
 def test_seed_profiles(seeded):
-    cafe, ns, fr, tp = seeded["cafe"], seeded["nongsan"], seeded["thoitrang"], seeded["taphoa"]
+    cafe, ns, fr, tp = seeded["cafe"], seeded["produce"], seeded["fashion"], seeded["grocery"]
     assert cafe["grade"] in "AB" and cafe["integrity_I"] == 1.0 and cafe["status"] == "ok"
     assert ns["grade"] == "C" and "under_12m" in ns["evidence"]["cap_keys"]
     assert {"IG01", "IG04", "IG09", "IG12", "IG16"} <= {s["id"] for s in fr["integrity"]["signals"]}
@@ -181,7 +181,7 @@ def test_seed_profiles(seeded):
 
 
 def test_fraud_share_409_and_summary(client):  # noqa: F811
-    h = H(client, "thoitrang@demo.vn")
+    h = H(client, "fashion@demo.trustledger.app")
     r = client.post(f"{P}/consents", json={"bank_id": 1, "scopes": ["passport"], "days": 30}, headers=h)
     assert r.status_code == 409 and r.json()["detail"]["code"] == "passport_blocked"
     s = client.get(f"{P}/passport/summary?lang=en", headers=h).json()
@@ -191,17 +191,17 @@ def test_fraud_share_409_and_summary(client):  # noqa: F811
 
 
 def test_owner_view_suggestions_not_in_bank_view(client):  # noqa: F811
-    h = H(client, "cafe@demo.vn")
+    h = H(client, "cafe@demo.trustledger.app")
     p = client.get(f"{P}/passport?lang=vi", headers=h).json()
     assert "suggestions" in p and "integrity" in p and "assurance" in p and p["document"]["model_version"] == "TL-SCORE-3.0"
     sg = client.get(f"{P}/passport/suggestions?lang=en", headers=h).json()
     assert set(sg) == {"score", "grade", "items"}
     s = client.get(f"{P}/passport/summary", headers=h).json()
     assert {"grade", "score", "evidence_score", "suggested_limit", "integrity_status", "suggestions", "delta_vs_last_month"} <= set(s)
-    bank = H(client, "canbo@nganhangsao.vn")
-    hn = H(client, "nongsan@demo.vn")
+    bank = H(client, "banker@starbank.demo")
+    hn = H(client, "produce@demo.trustledger.app")
     assert client.post(f"{P}/consents", json={"bank_id": 2, "scopes": ["passport"], "days": 30}, headers=hn).status_code == 200
-    bp = client.get(f"{P}/bank/profiles/{biz_id('nongsan@demo.vn')}", headers=bank).json()["passport"]
+    bp = client.get(f"{P}/bank/profiles/{biz_id('produce@demo.trustledger.app')}", headers=bank).json()["passport"]
     assert "suggestions" not in bp and len(bp["integrity"]["checks"]) == 23
 
 

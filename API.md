@@ -1,5 +1,5 @@
 # TrustLedger v2: hợp đồng API (base http://localhost:8000/api/v1, JSON, Bearer JWT)
-Vai trò: hkd | bank. Tài khoản demo (mật khẩu Demo1234): cafe@demo.vn (tốt, hạng B), nongsan@demo.vn (C, 10 tháng), thoitrang@demo.vn (HỒ SƠ GIAN LẬN, bị chặn), taphoa@demo.vn (4 tháng, đang xây dựng lịch sử) (hkd); canbo@nganhangxanh.vn (bank "Ngân hàng Xanh Demo"), canbo@nganhangsao.vn (bank "Ngân hàng Sao Demo"). Seed 12 tháng giao dịch; cafe đã consent cho Ngân hàng Xanh.
+Vai trò: hkd | bank. Tài khoản demo (mật khẩu Demo1234): cafe@demo.trustledger.app (Corner Brew Coffee, tốt, hạng B), produce@demo.trustledger.app (Green Valley Produce, C, 10 tháng), fashion@demo.trustledger.app (Urban Thread Boutique, HỒ SƠ GIAN LẬN, bị chặn), grocery@demo.trustledger.app (Sunrise Mini Mart, 4 tháng, đang xây dựng lịch sử) (hkd); banker@greenbank.demo (bank "Green Bank (Demo)"), banker@starbank.demo (bank "Star Bank (Demo)"). Seed 12 tháng giao dịch, dữ liệu demo bằng tiếng Anh; cafe đã consent cho Green Bank (Demo). Khóa danh mục giao dịch (category) giữ nguyên tiếng Việt, giao diện dịch nhãn. Seed idempotent; tự xóa tài khoản demo cũ @demo.vn và 2 cán bộ ngân hàng demo cũ, đổi tên ngân hàng demo cũ tại chỗ.
 
 POST /auth/login {email,password} -> {access_token, user:{id,email,role,name,business_id?,bank_id?}}
 POST /auth/register {email,password,name,business_name,tax_code,industry_group(1-4),agree:true} -> như login
@@ -142,4 +142,18 @@ POST   /cic/request?lang= {consent:true, consent_version:"CIC-CONSENT-1.0"} -> {
 POST   /cic/request/{id}/simulate?lang= (chỉ khi DEMO_MODE, nếu không -> 404) pending -> processing -> done (số liệu suy ra từ khai báo nợ, verified=true)
        -> {request:CicReport, ...khối GET /cic}
 DELETE /cic/{id}?lang= -> {deleted:id, ...khối GET /cic}   (xóa báo cáo hoặc hủy yêu cầu; audit "cic.delete")
-Seed demo: cafe nhóm 1 (dư nợ 50tr, trả 5tr/tháng, điểm 652, verified, 20 ngày); nongsan chưa có; thoitrang nhóm 2, thẻ quá hạn (38tr, 548, 35 ngày).
+Seed demo: cafe nhóm 1 (dư nợ 50tr, trả 5tr/tháng, điểm 652, verified, 20 ngày); produce chưa có; fashion nhóm 2, thẻ quá hạn (38tr, 548, 35 ngày).
+
+## Agent (cần token hộ kinh doanh)
+```
+GET  /agents/status -> {ai:{enabled, providers[], model, free_model}, worker:{secret_configured, mode: cron|inline}}
+POST /agents/cashflow/run {lang: vi|en} -> job {id, status, finished_at, error, result}
+     result: {reconciliation, receivables{count, amount, aging, items}, forecast{end_balance, min_balance, min_date, shortfall_date},
+              alert|null, missing_months[], actions[{code, to, text}], summary{text, source: llm|template}}
+GET  /agents/cashflow -> {last: job|null, pending: job|null}
+GET  /agents/tax?year=&period=year|Q1..Q4|M1..M12&lang= -> {rate, threshold, year_revenue, exempt, rows[{month, revenue, vat, pit,
+     evidence_count, evidence_ids, evidence_link}], totals, flags[], deadlines[], draft{...}, disclaimer}
+POST /agents/tax/ask {question, lang} -> {answer, citations[{id, source}], source: llm|template, disclaimer}
+POST /agents/worker  header X-Worker-Secret -> {processed: [job ids]}   (403 nếu WORKER_SECRET chưa đặt, 401 nếu sai)
+```
+Biến môi trường: `GROQ_API_KEY`, `GROQ_MODEL`, `CEREBRAS_API_KEY`, `CEREBRAS_MODEL`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_MODEL`, `LLM_TIMEOUT_S`, `WORKER_SECRET`, `REVENUE_EXEMPT`. Không có khóa LLM nào: mọi agent dùng mẫu cố định. Lượt chạy agent và câu hỏi tính vào giới hạn AI 30 lượt/giờ.

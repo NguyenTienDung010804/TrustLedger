@@ -24,30 +24,30 @@ def H(c, email):
 
 
 def test_login(client):
-    r = login(client, "cafe@demo.vn")
+    r = login(client, "cafe@demo.trustledger.app")
     assert r.status_code == 200 and r.json()["user"]["role"] == "hkd"
-    assert login(client, "cafe@demo.vn", "sai").status_code == 401
-    assert client.get(f"{P}/dashboard", headers=H(client, "cafe@demo.vn")).json()["revenue_12m"] > 0
+    assert login(client, "cafe@demo.trustledger.app", "sai").status_code == 401
+    assert client.get(f"{P}/dashboard", headers=H(client, "cafe@demo.trustledger.app")).json()["revenue_12m"] > 0
 
 
 def test_nongsan_over_1_ty(client):
-    d = client.get(f"{P}/dashboard", headers=H(client, "nongsan@demo.vn")).json()
+    d = client.get(f"{P}/dashboard", headers=H(client, "produce@demo.trustledger.app")).json()
     assert d["revenue_12m"] > 1_000_000_000
 
 
 def test_consent_over_180_rejected(client):
-    r = client.post(f"{P}/consents", json={"bank_id": 2, "scopes": ["passport"], "purpose": "x", "days": 181}, headers=H(client, "nongsan@demo.vn"))
+    r = client.post(f"{P}/consents", json={"bank_id": 2, "scopes": ["passport"], "purpose": "x", "days": 181}, headers=H(client, "produce@demo.trustledger.app"))
     assert r.status_code == 422
 
 
 def test_revoke_blocks_bank(client):
-    bank, hkd = H(client, "canbo@nganhangxanh.vn"), H(client, "cafe@demo.vn")
+    bank, hkd = H(client, "banker@greenbank.demo"), H(client, "cafe@demo.trustledger.app")
     profs = client.get(f"{P}/bank/profiles", headers=bank).json()
     assert len(profs) == 1
     bid = profs[0]["business_id"]
     assert client.get(f"{P}/bank/profiles/{bid}", headers=bank).status_code == 200
     # bank khác không có quyền
-    assert client.get(f"{P}/bank/profiles/{bid}", headers=H(client, "canbo@nganhangsao.vn")).status_code == 403
+    assert client.get(f"{P}/bank/profiles/{bid}", headers=H(client, "banker@starbank.demo")).status_code == 403
     cid = client.get(f"{P}/consents", headers=hkd).json()[0]["id"]
     assert client.post(f"{P}/consents/{cid}/revoke", headers=hkd).status_code == 200
     assert client.get(f"{P}/bank/profiles/{bid}", headers=bank).status_code == 403
@@ -68,17 +68,17 @@ def biz_id(email):
 
 
 def test_cross_tenant(client):
-    cafe = biz_id("cafe@demo.vn")
+    cafe = biz_id("cafe@demo.trustledger.app")
     with SessionLocal() as db:
         tid = db.query(Transaction.id).filter_by(business_id=cafe).first()[0]
-    r = client.patch(f"{P}/transactions/{tid}", json={"category": "Khác"}, headers=H(client, "nongsan@demo.vn"))
+    r = client.patch(f"{P}/transactions/{tid}", json={"category": "Khác"}, headers=H(client, "produce@demo.trustledger.app"))
     assert r.status_code == 404
-    assert client.get(f"{P}/bank/profiles/{cafe}", headers=H(client, "canbo@nganhangsao.vn")).status_code == 403
+    assert client.get(f"{P}/bank/profiles/{cafe}", headers=H(client, "banker@starbank.demo")).status_code == 403
 
 
 def test_scope_enforcement_and_single_active(client):
-    hkd, bank = H(client, "nongsan@demo.vn"), H(client, "canbo@nganhangsao.vn")
-    bid = biz_id("nongsan@demo.vn")
+    hkd, bank = H(client, "produce@demo.trustledger.app"), H(client, "banker@starbank.demo")
+    bid = biz_id("produce@demo.trustledger.app")
     assert client.post(f"{P}/consents", json={"bank_id": 2, "scopes": [], "days": 30}, headers=hkd).status_code == 422
     assert client.post(f"{P}/consents", json={"bank_id": 2, "scopes": ["all"], "days": 30}, headers=hkd).status_code == 422
     assert client.post(f"{P}/consents", json={"bank_id": 2, "scopes": ["passport", "health"], "days": 30}, headers=hkd).status_code == 200
@@ -90,12 +90,12 @@ def test_scope_enforcement_and_single_active(client):
     s = client.post(f"{P}/bank/profiles/{bid}/stress", json={"loan_amount": 1e8, "months": 12, "rate_pct": 10}, headers=bank)
     assert s.status_code == 403
     audit = client.get(f"{P}/audit", headers=hkd).json()
-    assert any(a["action"] == "bank.view_profile" and a["actor_name"] == "Ngân hàng Sao Demo" for a in audit)
+    assert any(a["action"] == "bank.view_profile" and a["actor_name"] == "Star Bank (Demo)" for a in audit)
 
 
 def test_expired_consent_denied(client):
-    hkd, bank = H(client, "nongsan@demo.vn"), H(client, "canbo@nganhangxanh.vn")
-    bid = biz_id("nongsan@demo.vn")
+    hkd, bank = H(client, "produce@demo.trustledger.app"), H(client, "banker@greenbank.demo")
+    bid = biz_id("produce@demo.trustledger.app")
     cid = client.post(f"{P}/consents", json={"bank_id": 1, "scopes": ["passport"], "days": 5}, headers=hkd).json()["id"]
     with SessionLocal() as db:
         db.get(Consent, cid).expires_at = now_utc() - timedelta(days=1)
@@ -106,19 +106,19 @@ def test_expired_consent_denied(client):
 
 
 def test_days_bounds(client):
-    hkd = H(client, "nongsan@demo.vn")
+    hkd = H(client, "produce@demo.trustledger.app")
     for d in (0, 181):
         assert client.post(f"{P}/consents", json={"bank_id": 1, "scopes": ["passport"], "days": d}, headers=hkd).status_code == 422
 
 
 def test_s2a_rates(client):
-    for email, (vr, pr) in (("nongsan@demo.vn", (1.0, 0.5)), ("thoitrang@demo.vn", (5.0, 2.0))):
+    for email, (vr, pr) in (("produce@demo.trustledger.app", (1.0, 0.5)), ("fashion@demo.trustledger.app", (5.0, 2.0))):
         s = client.get(f"{P}/books/s2a", headers=H(client, email)).json()
         assert s["vat_rate"] == vr and s["pit_rate"] == pr and s["legal_basis"]
         if s["year_revenue"] > A.REVENUE_EXEMPT:
             for r in s["rows"]:
                 assert r["vat"] == round(r["revenue"] * vr / 100) and r["pit"] == round(r["revenue"] * pr / 100)
-    q = client.get(f"{P}/books/s2a?quarter=1", headers=H(client, "nongsan@demo.vn")).json()
+    q = client.get(f"{P}/books/s2a?quarter=1", headers=H(client, "produce@demo.trustledger.app")).json()
     assert len(q["rows"]) <= 3
 
 
@@ -133,7 +133,7 @@ def test_s2a_exempt_threshold(client):
 
 
 def test_loan_inflow_not_revenue(client):
-    bid = biz_id("cafe@demo.vn")
+    bid = biz_id("cafe@demo.trustledger.app")
     with SessionLocal() as db:
         before = A.passport(db, bid)
         db.add(Transaction(business_id=bid, date=A.today_vn() - timedelta(days=40), amount=2_200_000_000, direction="in",
@@ -154,7 +154,7 @@ def test_no_data_grade_e(client):
 
 
 def test_stress_validation_and_dscr(client):
-    hkd = H(client, "cafe@demo.vn")
+    hkd = H(client, "cafe@demo.trustledger.app")
     for body in ({"loan_amount": 1e8, "months": 12, "rate_pct": -1200}, {"loan_amount": -5, "months": 12, "rate_pct": 10},
                  {"loan_amount": 1e8, "months": 0, "rate_pct": 10}):
         r = client.post(f"{P}/passport/stress", json=body, headers=hkd)
@@ -174,7 +174,7 @@ def test_stress_validation_and_dscr(client):
 
 
 def test_csv_dedupe(client):
-    hkd = H(client, "nongsan@demo.vn")
+    hkd = H(client, "produce@demo.trustledger.app")
     csv = "Ngày;Số tiền;Diễn giải\n01/03/2026;150000;Bán áo test\n02/03/2026;-50000;Mua túi test\n03/03/2026;275000;Bán váy test\n".encode()
     r1 = client.post(f"{P}/ingest/file", files={"file": ("a.csv", csv, "text/csv")}, headers=hkd).json()
     r2 = client.post(f"{P}/ingest/file", files={"file": ("a.csv", csv, "text/csv")}, headers=hkd).json()
@@ -194,14 +194,14 @@ def test_forged_jwt(client):
 def test_ai_validation(client, monkeypatch):
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     monkeypatch.setattr("app.services.ai.load_dotenv", lambda *a, **k: None)
-    hkd = H(client, "cafe@demo.vn")
+    hkd = H(client, "cafe@demo.trustledger.app")
     assert client.post(f"{P}/ai/chat", json={"messages": [{"role": "user", "content": "chào"}]}, headers=hkd).status_code == 503
     assert client.post(f"{P}/ai/chat", json={"messages": [{"role": "user", "content": "x" * 2001}]}, headers=hkd).status_code == 422
     assert client.post(f"{P}/ai/chat", json={"messages": [{"content": "x"}]}, headers=hkd).status_code == 422
 
 
 def test_forecast_points(client):
-    hkd = H(client, "cafe@demo.vn")
+    hkd = H(client, "cafe@demo.trustledger.app")
     for days in (30, 90):
         f = client.get(f"{P}/forecast?days={days}", headers=hkd).json()
         fut = [p for p in f["points"] if "actual" not in p]
@@ -258,7 +258,7 @@ ORDER_G = "ABCDE"
 
 
 def test_passport_contract_and_lang(client):
-    hkd = H(client, "cafe@demo.vn")
+    hkd = H(client, "cafe@demo.trustledger.app")
     vi = client.get(f"{P}/passport", headers=hkd).json()
     en = client.get(f"{P}/passport?lang=en", headers=hkd).json()
     for p in (vi, en):
@@ -283,7 +283,7 @@ def test_passport_contract_and_lang(client):
 
 
 def test_passport_pdf_and_verify(client):
-    hkd = H(client, "cafe@demo.vn")
+    hkd = H(client, "cafe@demo.trustledger.app")
     for lang in ("vi", "en"):
         r = client.get(f"{P}/passport/pdf?lang={lang}", headers=hkd)
         assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
@@ -301,9 +301,9 @@ def test_passport_pdf_and_verify(client):
 
 
 def test_bank_pdf_scope(client):
-    hkd = H(client, "nongsan@demo.vn")
-    bank = H(client, "canbo@nganhangxanh.vn")
-    bid = biz_id("nongsan@demo.vn")
+    hkd = H(client, "produce@demo.trustledger.app")
+    bank = H(client, "banker@greenbank.demo")
+    bid = biz_id("produce@demo.trustledger.app")
     assert client.post(f"{P}/consents", json={"bank_id": 1, "scopes": ["monthly"], "days": 10}, headers=hkd).status_code == 200
     assert client.get(f"{P}/bank/profiles/{bid}/pdf", headers=bank).status_code == 403
     assert client.post(f"{P}/consents", json={"bank_id": 1, "scopes": ["passport"], "days": 10}, headers=hkd).status_code == 200

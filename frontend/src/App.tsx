@@ -17,7 +17,10 @@ const Passport = lazy(loaders['/app/passport'])
 const Books = lazy(loaders['/app/books'])
 const Consent = lazy(loaders['/app/consent'])
 const Assistant = lazy(loaders['/app/assistant'])
+const Agents = lazy(loaders['/app/agents'])
 const BankHome = lazy(() => loaders['/bank']().then(m => ({ default: m.BankHome })))
+const Pricing = lazy(() => import('./pages/Pricing'))
+const Investors = lazy(() => import('./pages/Investors'))
 const Verify = lazy(() => import('./pages/Verify'))
 const BankDetail = lazy(() => loaders['/bank']().then(m => ({ default: m.BankDetail })))
 
@@ -46,6 +49,8 @@ export default function App() {
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/pricing" element={<Pricing />} />
+          <Route path="/investors" element={<Investors />} />
           <Route path="/verify/:id" element={<Verify />} />
           <Route path="/app" element={<Guard role="hkd"><Layout kind="hkd" /></Guard>}>
             <Route index element={<Dashboard />} />
@@ -58,6 +63,7 @@ export default function App() {
             <Route path="books" element={<Books />} />
             <Route path="consent" element={<Consent />} />
             <Route path="assistant" element={<Assistant />} />
+            <Route path="agents" element={<Agents />} />
           </Route>
           <Route path="/bank" element={<Guard role="bank"><Layout kind="bank" /></Guard>}>
             <Route index element={<BankHome />} />

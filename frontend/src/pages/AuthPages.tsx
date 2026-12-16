@@ -1,5 +1,6 @@
+import { useMeta } from '../meta'
 import { useEffect, useState, type FormEvent, type ReactNode, type InputHTMLAttributes } from 'react'
-import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Coffee, Sprout, Shirt, Landmark, Eye, EyeOff, ArrowRight } from 'lucide-react'
 import Logo from '../components/Logo'
 import { Spinner } from '../components/ui'
@@ -8,16 +9,17 @@ import { LangSwitch, useT } from '../i18n'
 import type { Dict } from '../i18n/vi'
 
 const demos = (a: Dict['auth']) => [
-  { e: 'cafe@demo.vn', l: a.demoCafe, bank: false, i: Coffee },
-  { e: 'nongsan@demo.vn', l: a.demoFarm, bank: false, i: Sprout },
-  { e: 'thoitrang@demo.vn', l: a.demoFashion, bank: false, i: Shirt },
-  { e: 'canbo@nganhangxanh.vn', l: a.demoBankA, bank: true, i: Landmark },
-  { e: 'canbo@nganhangsao.vn', l: a.demoBankB, bank: true, i: Landmark },
+  { e: 'cafe@demo.trustledger.app', l: a.demoCafe, bank: false, i: Coffee },
+  { e: 'produce@demo.trustledger.app', l: a.demoFarm, bank: false, i: Sprout },
+  { e: 'fashion@demo.trustledger.app', l: a.demoFashion, bank: false, i: Shirt },
+  { e: 'banker@greenbank.demo', l: a.demoBankA, bank: true, i: Landmark },
+  { e: 'banker@starbank.demo', l: a.demoBankB, bank: true, i: Landmark },
 ]
 
 const Shell = ({ children, title, sub }: { children: ReactNode; title: string; sub?: string }) => {
   const t = useT()
-  useEffect(() => { document.title = `${title} · TrustLedger` }, [title])
+  const { pathname } = useLocation()
+  useMeta(`${title} · TrustLedger`, undefined, pathname)
   return (
     <div className="min-h-screen grid place-items-center p-4 bg-gradient-to-br from-blue-50 via-bg to-cyan-50">
       <div className="fixed top-3 right-3 z-10"><LangSwitch /></div>

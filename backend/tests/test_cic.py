@@ -114,20 +114,20 @@ def _pdf(lines):
 
 
 def test_api_seed_and_summary(client):
-    h = H(client, "cafe@demo.vn")
+    h = H(client, "cafe@demo.trustledger.app")
     g = client.get(f"{P}/cic", headers=h).json()
     assert g["cic"]["status"] == "verified" and g["cic"]["badge"] and g["cic"]["debt_group"] == 1
     assert "password" in g["privacy_note"].lower() or "mật khẩu" in g["privacy_note"]
     s = client.get(f"{P}/passport/summary", headers=h).json()
     assert s["cic"]["status"] == "verified" and s["cic"]["badge"] and s["cic"]["bonus_points"] > 0
-    ht = H(client, "thoitrang@demo.vn")
+    ht = H(client, "fashion@demo.trustledger.app")
     pt = client.get(f"{P}/passport/summary", headers=ht).json()
     assert pt["cic"]["debt_group"] == 2 and pt["cic"]["card_overdue"] and pt["grade"] in "BCDE"
-    hn = H(client, "nongsan@demo.vn")
+    hn = H(client, "produce@demo.trustledger.app")
     assert client.get(f"{P}/cic", headers=hn).json()["cic"]["status"] == "none"
     assert client.post(f"{P}/consents", json={"bank_id": 1, "scopes": ["passport"], "days": 30}, headers=h).status_code == 200
-    bank = H(client, "canbo@nganhangxanh.vn")
-    bp = client.get(f"{P}/bank/profiles/{biz_id('cafe@demo.vn')}", headers=bank).json()["passport"]
+    bank = H(client, "banker@greenbank.demo")
+    bp = client.get(f"{P}/bank/profiles/{biz_id('cafe@demo.trustledger.app')}", headers=bank).json()["passport"]
     assert bp["cic"]["status"] == "verified"
     lst = client.get(f"{P}/bank/profiles", headers=bank).json()
     assert any(r.get("cic_badge") for r in lst)
@@ -136,7 +136,7 @@ def test_api_seed_and_summary(client):
 
 
 def test_api_upload_manual_request_delete(client):
-    h = H(client, "taphoa@demo.vn")
+    h = H(client, "grocery@demo.trustledger.app")
     today = client.get(f"{P}/cic", headers=h).json()
     assert today["cic"]["status"] == "none" and today["consent_version"] == CIC.CONSENT_VERSION
     from app.services.analytics import today_vn
@@ -163,6 +163,6 @@ def test_api_upload_manual_request_delete(client):
     assert client.post(f"{P}/cic/request/{rid}/simulate", headers=h).json()["request"]["request_status"] == "processing"
     done = client.post(f"{P}/cic/request/{rid}/simulate", headers=h).json()
     assert done["request"]["request_status"] == "done" and done["cic"]["status"] == "verified"
-    other = H(client, "cafe@demo.vn")
+    other = H(client, "cafe@demo.trustledger.app")
     assert client.delete(f"{P}/cic/{rid}", headers=other).status_code == 404
     assert client.delete(f"{P}/cic/{rid}", headers=h).json()["cic"]["status"] == "none"
