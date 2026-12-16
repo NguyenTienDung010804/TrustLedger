@@ -20,7 +20,8 @@ REVENUE_EXEMPT = int(os.getenv("REVENUE_EXEMPT") or 500_000_000)
 LEGAL_BASIS = "Thông tư 40/2021/TT-BTC (tỷ lệ % trên doanh thu theo nhóm ngành)"
 LOAN_IN, LOAN_PAY = "Vốn vay", "Trả nợ vay"
 
-Row = namedtuple("Row", "date amount direction category source_kind is_anomaly counterparty")
+Row = namedtuple("Row", "date amount direction category source_kind is_anomaly counterparty description created_at import_batch_id id",
+                 defaults=("", None, None, None))
 
 
 def today_vn() -> date:
@@ -29,12 +30,13 @@ def today_vn() -> date:
 
 def _rows(db, bid, since: date | None = None, until: date | None = None) -> list[Row]:
     T = Transaction
-    q = select(T.date, T.amount, T.direction, T.category, T.source_kind, T.is_anomaly, T.counterparty).where(T.business_id == bid)
+    q = select(T.date, T.amount, T.direction, T.category, T.source_kind, T.is_anomaly, T.counterparty, T.description,
+               T.created_at, T.import_batch_id, T.id).where(T.business_id == bid)
     if since:
         q = q.where(T.date >= since)
     if until:
         q = q.where(T.date <= until)
-    return [Row(*r) for r in db.execute(q.order_by(T.date)).all()]
+    return [Row(*r) for r in db.execute(q.order_by(T.date, T.id)).all()]
 
 
 def ctx(db, bid, today: date | None = None):

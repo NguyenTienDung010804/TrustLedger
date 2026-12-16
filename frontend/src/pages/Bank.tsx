@@ -52,7 +52,7 @@ export function BankDetail() {
         return (
           <div className={`space-y-4 transition-opacity duration-200 ${f.loading ? 'opacity-70' : ''}`}>
             {d.passport
-              ? <PassportView p={d.passport} pdfPath={`/bank/profiles/${id}/pdf`} stressPath={canStress ? `/bank/profiles/${id}/stress` : undefined} monthly={d.monthly} extra={note} />
+              ? <PassportView p={d.passport} pdfPath={`/bank/profiles/${id}/pdf`} stressPath={canStress ? `/bank/profiles/${id}/stress` : undefined} monthly={d.monthly} extra={note} audience="bank" />
               : <>{note}<Card><p className="text-sm text-muted">{tb.noPassport}</p></Card>
                 {(d.monthly?.length ?? 0) > 0 && <Card><MonthlyChart data={d.monthly!} /></Card>}
                 {canStress && <Stress path={`/bank/profiles/${id}/stress`} />}</>}

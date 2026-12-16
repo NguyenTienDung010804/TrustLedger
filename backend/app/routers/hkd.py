@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import or_, func
 from sqlalchemy.orm import Session
 from ..db import engine, get_db
-from ..models import Transaction, Consent, Bank, AuditLog, User, now_utc, iso_z
+from ..models import Transaction, Consent, Bank, AuditLog, User, DebtDeclaration, Representation, Business, now_utc, iso_z
 from ..security import current_hkd, bearer, current_user
 from ..services import analytics as A, ingest as I, ai, passport as PS
 from ..services.classifier import CATEGORIES
@@ -62,6 +62,7 @@ def patch_tx(tid: int, body: CatIn, u: User = Depends(current_hkd), db: Session 
         raise HTTPException(422, "Danh mục không hợp lệ")
     old = t.category
     t.category, t.category_by = body.category, "user"
+    t.edited_count = (t.edited_count or 0) + 1
     if old != body.category:
         db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="tx.recategorize",
                         detail=f"Giao dịch #{tid}: {old} → {body.category}"))
@@ -195,9 +196,119 @@ def pdf_response(data: bytes, doc_id: str, lang: str):
                              "Cache-Control": "no-store"})
 
 
+def _owner_core(db, bid, lang):
+    from ..services.suggest import suggest
+    c = A.ctx(db, bid)
+    cx = PS.load_ctx(db, bid)
+    p = PS.build_core(*c, cx, lang)
+    return p, suggest(*c, cx, p, lang), c, cx
+
+
 @router.get("/passport")
 def passport(request: Request, lang: str = LANG_Q, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
-    return PS.issue(db, u.business_id, A.passport(db, u.business_id, lang=lang), request, u.id)
+    """Góc nhìn chủ hộ: kèm suggestions (không nằm trong mã băm, không gửi cho ngân hàng)."""
+    p, sg, _, _ = _owner_core(db, u.business_id, lang)
+    out = PS.issue(db, u.business_id, p, request, u.id)
+    out["suggestions"] = sg
+    return out
+
+
+@router.get("/passport/suggestions")
+def passport_suggestions(lang: str = LANG_Q, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+    p, sg, _, _ = _owner_core(db, u.business_id, lang)
+    return {"score": p["score"], "grade": p["grade"], "items": sg}
+
+
+@router.get("/passport/summary")
+def passport_summary(lang: str = LANG_Q, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+    """Bản nhẹ cho màn hình chính: không phát hành tài liệu, không ghi nhật ký."""
+    p, sg, (rows, today), cx = _owner_core(db, u.business_id, lang)
+    prev_end = today.replace(day=1) - timedelta(days=1)
+    delta = None
+    prev_rows = [r for r in rows if r.date <= prev_end]
+    if prev_rows:
+        q = PS.build_core(prev_rows, prev_end, cx, lang)
+        delta = {"as_of": prev_end.isoformat(), "score": p["score"] - q["score"], "grade_prev": q["grade"],
+                 "limit": p["suggested_limit"] - q["suggested_limit"]}
+    return {"grade": p["grade"], "grade_label": p["grade_label"], "score": p["score"], "financial_score": p["financial_score"],
+            "evidence_score": p["evidence_score"], "integrity_I": p["integrity_I"], "integrity_status": p["integrity"]["status"],
+            "integrity_label": p["integrity"]["label"], "status": p["status"], "status_label": p["status_label"],
+            "status_reasons": p["status_reasons"], "shareable": p["shareable"], "suggested_limit": p["suggested_limit"],
+            "simplified_appraisal": p["simplified_appraisal"], "pd_band": p["pd_band"],
+            "reason_codes": [r for r in p["reason_codes"] if r["polarity"] == "negative"][:3],
+            "positive_codes": [r for r in p["reason_codes"] if r["polarity"] == "positive"][:3],
+            "suggestions": sg[:3], "suggestions_total": len(sg), "delta_vs_last_month": delta,
+            "months_of_data": p["metrics"]["months_of_data"], "model_version": p["model_version"]}
+
+
+# ---- cam kết của chủ hộ (ISA 580 style) và tự khai báo nợ (Thông tư 11/2021)
+@router.get("/representation")
+def get_representation(lang: str = LANG_Q, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+    from ..i18n import t
+    r = db.query(Representation).filter_by(business_id=u.business_id).order_by(Representation.at.desc()).first()
+    return {"version": PS.REPRESENTATION_VERSION, "title": t(lang, "rep.title"), "items": [t(lang, f"rep.{i}") for i in range(1, 5)],
+            "accepted": bool(r and r.version == PS.REPRESENTATION_VERSION), "accepted_at": iso_z(r.at) if r else None}
+
+
+class RepIn(BaseModel):
+    version: str = Field(max_length=20)
+    accept_all: bool
+
+
+@router.post("/representation")
+def post_representation(body: RepIn, request: Request, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+    if not body.accept_all or body.version != PS.REPRESENTATION_VERSION:
+        raise HTTPException(422, "Cần xác nhận toàn bộ cam kết phiên bản hiện hành")
+    ip = (request.headers.get("x-forwarded-for") or (request.client.host if request.client else "")).split(",")[0].strip()[:64]
+    r = Representation(business_id=u.business_id, user_id=u.id, version=body.version, ip=ip, at=now_utc())
+    db.add(r)
+    db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="representation.accept", detail=f"Xác nhận cam kết {body.version}"))
+    db.commit()
+    return {"accepted": True, "version": r.version, "accepted_at": iso_z(r.at)}
+
+
+def debt_out(d):
+    return {"id": d.id, "lender": d.lender, "monthly_payment": d.monthly_payment, "outstanding": d.outstanding,
+            "debt_group": d.debt_group, "declared_at": iso_z(d.declared_at), "none": not d.lender and not d.monthly_payment}
+
+
+@router.get("/debts")
+def list_debts(u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+    return [debt_out(d) for d in db.query(DebtDeclaration).filter_by(business_id=u.business_id).order_by(DebtDeclaration.id).all()]
+
+
+class DebtIn(BaseModel):
+    lender: str = Field("", max_length=200)
+    monthly_payment: int = Field(0, ge=0, le=50_000_000_000)
+    outstanding: int = Field(0, ge=0, le=500_000_000_000)
+    debt_group: int = Field(1, ge=1, le=5)
+    none: bool = False
+
+
+@router.post("/debts")
+def add_debt(body: DebtIn, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+    """none=true: khai báo không có khoản vay nào. Nhóm nợ 3-5 là điều kiện loại trực tiếp."""
+    if not body.none and not body.lender.strip():
+        raise HTTPException(422, "Cần tên bên cho vay")
+    d = DebtDeclaration(business_id=u.business_id, lender="" if body.none else body.lender.strip(),
+                        monthly_payment=0 if body.none else body.monthly_payment, outstanding=0 if body.none else body.outstanding,
+                        debt_group=1 if body.none else body.debt_group, declared_at=now_utc())
+    db.add(d)
+    db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="debt.declare",
+                    detail="Khai báo không có khoản vay" if body.none else f"Khai báo khoản vay {d.lender[:80]}, nhóm {d.debt_group}"))
+    db.commit()
+    return debt_out(d)
+
+
+@router.delete("/debts/{did}")
+def delete_debt(did: int, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+    d = db.get(DebtDeclaration, did)
+    if not d or d.business_id != u.business_id:
+        raise HTTPException(404, "Không tìm thấy khai báo")
+    db.delete(d)
+    db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="debt.delete", detail=f"Xóa khai báo khoản vay #{did}"))
+    db.commit()
+    return {"deleted": did}
 
 
 @router.get("/passport/pdf")
@@ -251,6 +362,15 @@ def create_consent(body: ConsentIn, u: User = Depends(current_hkd), db: Session 
     bank = db.get(Bank, body.bank_id)
     if not bank:
         raise HTTPException(404, "Không tìm thấy ngân hàng")
+    if "passport" in scopes:
+        p = A.passport(db, u.business_id)
+        if not p["shareable"]:
+            db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="consent.blocked",
+                            detail=f"Chặn chia sẻ hộ chiếu ({p['status']}): " + ", ".join(p["status_reasons"])))
+            db.commit()
+            from ..i18n import t
+            raise HTTPException(409, {"code": "passport_blocked", "status": p["status"], "reasons": p["status_reasons"],
+                                      "message": t("vi", "err.passport_blocked")})
     now = now_utc()
     # Mỗi ngân hàng chỉ có 1 quyền đang hiệu lực: thu hồi quyền cũ
     olds = db.query(Consent).filter(Consent.business_id == u.business_id, Consent.bank_id == body.bank_id,
@@ -283,7 +403,9 @@ ACTION_VI = {"auth.login": "Đăng nhập", "auth.login_fail": "Đăng nhập th
              "consent.create": "Cấp quyền chia sẻ", "consent.revoke": "Thu hồi quyền chia sẻ", "tx.recategorize": "Đổi danh mục giao dịch",
              "ingest.file": "Nhập tệp giao dịch", "ingest.photo_confirm": "Nhập giao dịch từ ảnh", "ai.chat": "Hỏi trợ lý AI",
              "ai.photo": "Đọc ảnh bằng AI", "bank.view_profile": "Ngân hàng xem hồ sơ", "bank.list_profiles": "Ngân hàng xem danh sách",
-             "bank.stress": "Ngân hàng thử sức chịu tải", "bank.access_denied": "Ngân hàng bị từ chối truy cập"}
+             "bank.stress": "Ngân hàng thử sức chịu tải", "bank.access_denied": "Ngân hàng bị từ chối truy cập",
+             "passport.issue": "Phát hành hộ chiếu", "passport.pdf": "Xuất PDF hộ chiếu", "representation.accept": "Xác nhận cam kết",
+             "debt.declare": "Khai báo khoản vay", "debt.delete": "Xóa khai báo khoản vay", "consent.blocked": "Chặn chia sẻ hộ chiếu"}
 
 
 @router.get("/audit")

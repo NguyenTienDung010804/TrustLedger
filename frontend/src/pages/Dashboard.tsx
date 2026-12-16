@@ -6,6 +6,7 @@ import MonthlyChart from '../components/MonthlyChart'
 import { pct as fpct, short, vnd, type Tx } from '../api'
 import { warmRoutes } from '../routes'
 import { useT } from '../i18n'
+import { CreditHero, Suggestions, useCreditSummary } from '../components/Credit'
 
 interface D { income: number; expense: number; net: number; revenue_12m: number; threshold_pct: number; monthly: { month: string; income: number; expense: number }[]; recent: Tx[] }
 
@@ -14,6 +15,7 @@ const Money = ({ v }: { v: number }) => <><span className="md:hidden">{short(v)}
 export default function Dashboard() {
   const f = useFetch<D>('/dashboard')
   const t = useT(), td = t.dash
+  const cs = useCreditSummary()
   useEffect(() => {
     const w = window as Window & { requestIdleCallback?: (cb: () => void) => number }
     const run = () => warmRoutes()
@@ -22,6 +24,8 @@ export default function Dashboard() {
   return (
     <>
       <PageTitle title={td.title} sub={td.sub} />
+      {cs.data ? <div className="space-y-4 mb-4"><CreditHero p={cs.data} /><Suggestions items={cs.data.suggestions} compact /></div>
+        : cs.loading ? <Skeleton className="h-64 !rounded-3xl mb-4" /> : null}
       <Page f={f} skel={<div className="space-y-3"><div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-28" />)}</div><Skeleton className="h-72" /></div>}>
         {d => {
           const empty = !d.recent.length && !d.revenue_12m && !d.income && !d.expense

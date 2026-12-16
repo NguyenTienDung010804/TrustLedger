@@ -106,14 +106,16 @@ def key_of(bid, r):
 MAX_ROWS = 5000
 
 
-def _tx(bid, r, k, source):
-    return Transaction(business_id=bid, date=r["date"], amount=r["amount"], direction=r["direction"],
+def _tx(bid, r, k, source, batch=None):
+    return Transaction(import_batch_id=batch, business_id=bid, date=r["date"], amount=r["amount"], direction=r["direction"],
                        description=r["description"][:400], counterparty=r.get("counterparty", "")[:200],
                        category=classify(r["description"], r["direction"]), category_by="rule",
                        source_kind=source, dedup_key=k)
 
 
 def insert_rows(db, bid: int, rows: list[dict], source: str) -> tuple[int, int]:
+    import secrets
+    batch = f"{source}-{secrets.token_hex(6)}"  # mỗi lần nhập 1 lô: dùng để nhận diện lô khởi tạo và ghi muộn
     keys = {key_of(bid, r) for r in rows}
     existing = set()
     kl = list(keys)
@@ -129,7 +131,7 @@ def insert_rows(db, bid: int, rows: list[dict], source: str) -> tuple[int, int]:
         existing.add(k)
         new.append((r, k))
     try:
-        db.add_all([_tx(bid, r, k, source) for r, k in new])
+        db.add_all([_tx(bid, r, k, source, batch) for r, k in new])
         db.flush()
         added = len(new)
     except IntegrityError:  # tải lên đồng thời: chèn từng dòng, bỏ dòng trùng
@@ -138,7 +140,7 @@ def insert_rows(db, bid: int, rows: list[dict], source: str) -> tuple[int, int]:
         for r, k in new:
             try:
                 with db.begin_nested():
-                    db.add(_tx(bid, r, k, source))
+                    db.add(_tx(bid, r, k, source, batch))
                 added += 1
             except IntegrityError:
                 dup += 1

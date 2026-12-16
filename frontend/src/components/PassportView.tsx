@@ -4,6 +4,7 @@ import { Card, Grade, Button, Badge, Hint, TierChip, useToast } from './ui'
 import MonthlyChart, { type Month } from './MonthlyChart'
 import { api, downloadFile, fdate, fdatetime, fmonthLong, num, num1, num2, pct, short, vnd } from '../api'
 import { useI18n, useT, type Lang } from '../i18n'
+import { CreditSections, IntegrityChip, type CreditSummary } from './Credit'
 
 /* ---------- API types (every new field optional: backend may lag) ---------- */
 export interface EvidenceSource { kind: string; label?: string; tier?: string; weight?: number; tx_count?: number; amount_share_pct?: number; rationale?: string }
@@ -14,7 +15,7 @@ export interface Metrics {
 }
 export interface Pillar { key: string; name: string; score: number; max: number; weight_pct?: number; reason?: string }
 export interface PassportDoc { id?: string; issued_at?: string; valid_until?: string; sha256?: string; verify_url?: string }
-export interface P {
+export interface P extends Omit<CreditSummary, 'evidence' | 'document' | 'score' | 'grade' | 'suggested_limit'> {
   business?: { name?: string; tax_code?: string; industry?: string }
   score?: number; grade?: string; revenue_12m?: number; avg_monthly_net?: number; reasons?: string[]; suggested_limit?: number
   evidence?: Evidence; metrics?: Metrics; pillars?: Pillar[]; monthly?: (Month & { net?: number })[]; document?: PassportDoc; methodology_version?: string
@@ -53,6 +54,7 @@ function Hero({ p }: { p: P }) {
             <p className="text-xs opacity-85 mt-0.5">{tp.taxCode} {p.business?.tax_code ?? '-'}{p.business?.industry ? ` · ${p.business.industry}` : ''}</p>
             <div className="flex flex-wrap gap-1.5 mt-3">
               {doc?.valid_until && <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${exp ? 'bg-rose-500/90' : 'bg-emerald-500/90'}`}>{exp ? <ShieldAlert size={12} /> : <BadgeCheck size={12} />}{exp ? tp.expired : tp.valid}</span>}
+              {(p.integrity || p.status) && <IntegrityChip p={p} dark />}
               {doc?.sha256 && <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/20"><Fingerprint size={12} />{tp.verifiable} · SHA-256</span>}
             </div>
           </div>
@@ -324,7 +326,7 @@ function Legal({ p }: { p: P }) {
 }
 
 /* ---------- Composite view (HKD + bank) ---------- */
-export function PassportView({ p, pdfPath, stressPath, monthly, extra }: { p: P; pdfPath: string; stressPath?: string; monthly?: Month[]; extra?: ReactNode }) {
+export function PassportView({ p, pdfPath, stressPath, monthly, extra, audience = 'owner' }: { p: P; pdfPath: string; stressPath?: string; monthly?: Month[]; extra?: ReactNode; audience?: 'owner' | 'bank' }) {
   const tp = useT().passport
   const months = p.monthly?.length ? p.monthly : monthly ?? []
   return (
@@ -332,6 +334,7 @@ export function PassportView({ p, pdfPath, stressPath, monthly, extra }: { p: P;
       <Hero p={p} />
       <Actions p={p} pdfPath={pdfPath} />
       {extra}
+      {audience === 'bank' && (p.integrity || p.status) && <CreditSections p={p} audience="bank" />}
       {p.metrics && <MetricsGrid m={p.metrics} />}
       {p.evidence && <EvidenceSection ev={p.evidence} />}
       <div className="grid lg:grid-cols-2 gap-4 items-start">
@@ -340,7 +343,8 @@ export function PassportView({ p, pdfPath, stressPath, monthly, extra }: { p: P;
       </div>
       {months.length > 0 && <Monthly data={months} />}
       {stressPath && <Stress path={stressPath} />}
-      {p.evidence && <Improve />}
+      {audience === 'owner' && <CreditSections p={p} audience="owner" />}
+      {audience === 'owner' && p.evidence && !p.suggestions?.length && <Improve />}
       <Legal p={p} />
     </div>
   )

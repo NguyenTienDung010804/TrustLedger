@@ -62,6 +62,20 @@ def migrate():
         cols = set()
     if cols and "cash_balance" not in cols:
         stmts.append(f"ALTER TABLE {q('businesses')} ADD COLUMN cash_balance BIGINT")
+    # v3: cột mới, thêm idempotent (bỏ qua nếu đã có)
+    want = {"businesses": [("owner_name", "VARCHAR(200) DEFAULT ''"), ("sector", "VARCHAR(20) DEFAULT ''"),
+                           ("declared_revenue_12m", "BIGINT"), ("tax_filing_date", "DATE")],
+            "transactions": [("created_at", "TIMESTAMP"), ("import_batch_id", "VARCHAR(40)"), ("edited_count", "INTEGER DEFAULT 0")],
+            "audit_logs": [("prev_hash", "VARCHAR(64)")],
+            "passport_documents": [("model_version", "VARCHAR(20)"), ("params_hash", "VARCHAR(64)"), ("prev_id", "VARCHAR(32)")]}
+    for tb, cl in want.items():
+        try:
+            have = {c["name"] for c in inspect(engine).get_columns(tb, schema=SCHEMA)}
+        except Exception:
+            continue
+        for name, typ in cl:
+            if have and name not in have:
+                stmts.append(f"ALTER TABLE {q(tb)} ADD COLUMN {name} {typ}")
     if SCHEMA:
         stmts.append(f"ALTER TABLE {q('transactions')} ALTER COLUMN amount TYPE BIGINT")
     stmts += [f"CREATE INDEX IF NOT EXISTS ix_tx_biz_date ON {q('transactions')} (business_id, date)",

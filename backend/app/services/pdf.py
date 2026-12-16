@@ -21,7 +21,7 @@ L = {
         "na": "Chưa cung cấp",
         "s_result": "2. Kết quả đánh giá", "grade": "Hạng", "overall": "Điểm tổng hợp S", "fin": "Điểm tài chính F",
         "evi": "Điểm bằng chứng E", "limit": "Hạn mức gợi ý", "dscr": "DSCR dự kiến tại hạn mức", "caps": "Giới hạn đã áp dụng",
-        "none": "Không có", "formula_s": "S = 0,7 × F + 0,3 × E",
+        "none": "Không có", "formula_s": "S = (0,65 × F + 0,35 × E) × (0,6 + 0,4 × I)",
         "s_metrics": "3. Chỉ số chính (12 tháng)", "rev": "Tổng doanh thu", "rev_w": "Doanh thu sau chiết khấu bằng chứng",
         "med_rev": "Trung vị doanh thu tháng", "exp": "Tổng chi phí", "net": "Dòng tiền thuần", "margin": "Biên lợi nhuận",
         "growth": "Tăng trưởng 3 tháng", "cv": "Độ biến động doanh thu (CV)", "months": "Số tháng có dữ liệu",
@@ -46,16 +46,25 @@ L = {
         "edits": "Số lần sửa danh mục", "imports": "Lần nhập dữ liệu gần nhất",
         "s_legal": "Phụ lục A6. Tuyên bố pháp lý", "page": "Trang", "version": "Phiên bản phương pháp",
         "limit_calc": "Tính hạn mức", "vnd": "đ", "total": "Tổng",
+        "s_scope": "1b. Kỳ dữ liệu, phạm vi và mức độ đảm bảo", "period": "Kỳ dữ liệu", "cutoff": "Ngày chốt dữ liệu ngoài",
+        "fresh": "Độ mới (ngày)", "stale": "Dữ liệu cũ (> 45 ngày)", "complete": "Độ đầy đủ", "gaps": "Tháng trống",
+        "onb": "Ngày lô khởi tạo", "status": "Trạng thái", "integrity_i": "Hệ số toàn vẹn I",
+        "s_recon": "5b. Đối chiếu theo tháng", "ledger": "Doanh thu sổ", "bankc": "Tiền về NH", "matched": "Đã khớp",
+        "unmatched": "Chưa khớp", "taxd": "Tờ khai/tháng", "var": "Chênh lệch", "st": "TT",
+        "s_integrity": "5c. Các phép kiểm tra toàn vẹn đã chạy", "rule": "Quy tắc", "result": "Kết quả", "value": "Giá trị",
+        "thr": "Ngưỡng", "res_pass": "Đạt", "res_fail": "Không đạt", "res_na": "Không áp dụng",
+        "s_rc": "5d. Mã lý do, dải PD tham khảo và cấu thành hạn mức", "neg": "Yếu tố làm giảm điểm", "pos": "Yếu tố tích cực",
+        "pts": "điểm", "pd": "Dải PD 12 tháng (tham khảo)",
+        "s_rep": "5e. Cam kết của chủ hộ", "rep_ok": "Chủ hộ đã xác nhận cam kết phiên bản {v} lúc {at}.",
+        "rep_missing": "CHƯA có cam kết của chủ hộ: hộ chiếu ở trạng thái nháp, không thể chia sẻ.",
+        "s_limits": "5f. Giới hạn của tài liệu", "s_gov": "5g. Mô hình và quản trị", "params": "Mã băm tham số",
+        "prev": "Phiên bản trước", "superseded": "Đã được thay thế bởi",
         "method": [
-            "Hạng bằng chứng (ISA/VSA 500 A31): A nguồn độc lập đã xác minh (1,00); B chứng từ bên ngoài do chủ hộ tải lên, ví dụ sao kê ngân hàng (0,80), dữ liệu POS (0,75); C sổ sách tự lập: tệp CSV/Excel (0,50), hóa đơn điện tử XML chưa xác minh (0,70); D ảnh chụp đọc bằng AI (0,30), nhập tay (0,20). Giao dịch đã khớp với nguồn khác: trọng số tối thiểu 0,90.",
-            "Độ tin cậy R = 0,7·R_thu + 0,3·R_chi, với R = tổng(|số tiền|·w) / tổng|số tiền|.",
-            "Độ phủ nguồn bên ngoài C = doanh thu hạng A/B ÷ tổng doanh thu; điểm = min(1, C/0,8).",
-            "Đối chiếu chéo X = doanh thu từ tệp/ảnh khớp với nguồn khác (±1% hoặc ±5.000đ, ±3 ngày) ÷ doanh thu cần đối chiếu; trừ phần chênh nếu doanh thu sổ > 1,3 × doanh thu sao kê.",
-            "Tính liên tục T = 0,5·(số tháng có dữ liệu A/B ÷ 12) + 0,5·độ mới (1 nếu ≤35 ngày, giảm tuyến tính về 0 tại 120 ngày).",
-            "E = round(100·(0,35R + 0,25·min(1,C/0,8) + 0,20X + 0,10T)/0,90) − P (P ≤ 20: số tròn, làm đẹp số liệu cuối tháng, trùng lặp).",
-            "F: điểm tài chính 5 trụ cột (quy mô, ổn định, biên lợi nhuận, minh bạch, tăng trưởng) trên sổ có trọng số, doanh thu tính theo 0,5 + 0,5·w.",
-            "S = 0,7F + 0,3E. Hạng: A ≥ 80, B 65-79, C 50-64, D 35-49, E < 35. Giới hạn: E < 40 => tối đa D, hạn mức 0; E 40-59 => tối đa C; E 60-79 => tối đa B; < 3 tháng dữ liệu hoặc không có dữ liệu A/B => tối đa C.",
-            "Hạn mức L = làm tròn xuống triệu(min(2·Rv, L_DSCR) × H × hệ số hạng), tối đa 1 tỷ đồng. Rv, NCF: trung vị 6 tháng; Pmax = NCF/1,25 − nợ hiện có; L_DSCR = Pmax·(1−(1+r/12)^−n)/(r/12); H: 1,0/0,8/0,5/0 theo E; hệ số hạng A 1,0, B 0,85, C 0,6, D 0,3, E 0.",
+            "Hạng bằng chứng (ISA/VSA 500, ISA 505): A kết nối trực tiếp ngân hàng (1,00), hóa đơn điện tử đã tra cứu GDT (0,95); B+ tờ khai thuế được chấp nhận (0,85); B sao kê tải lên (0,80), POS (0,75); B- sao kê có cảnh báo toàn vẹn (0,60); C+ hóa đơn XML chưa xác minh (0,70); C bảng tính (0,50); D ảnh (0,30), nhập tay (0,20); D- ghi muộn > 30 ngày chưa khớp (tối đa 0,15). Khớp nguồn khác: tối thiểu 0,90; khớp ba bên hóa đơn + tiền về: +0,10.",
+            "E = round(100·(0,35R + 0,25·min(1,C/0,8) + 0,20X + 0,10T)/0,90); C tính dòng C/D đã khớp bằng 0,5 nguồn ngoài; độ phủ sao kê < 40% thì E tối đa 50. Phạt bất thường đã chuyển sang bộ kiểm tra toàn vẹn.",
+            "F = 30% khả năng trả nợ (DSCR tại khoản vay tham chiếu, biên lợi nhuận) + 20% ổn định (CV, xu hướng, sụt giảm) + 15% lịch sử và đa dạng hóa + 15% thuế và tuân thủ + 20% hành vi (ghi sổ đúng hạn, khai báo nợ, nhóm nợ, số dư đệm).",
+            "S = (0,65F + 0,35E) × (0,6 + 0,4I); I = 1 trừ tổng phạt (cảnh báo 0,05, cao 0,15), nghiêm trọng thì I = 0. Hạng: A ≥ 80, B 65-79, C 50-64, D 35-49, E < 35 hoặc dưới 3 tháng dữ liệu.",
+            "Hạn mức = min(3·Rv, 30% doanh thu xác minh 12 tháng, L_DSCR, 15% doanh thu xác minh 12 tháng cho khoản vay đầu) × H(E) × hệ số hạng × (0,6 + 0,4I), làm tròn xuống triệu, tối đa PASSPORT_LIMIT_CAP. L_DSCR: khoản trả hằng tháng ≤ min(NCF/1,25; 50% NCF) trừ nợ hiện có.",
         ],
     },
     "en": {
@@ -66,7 +75,7 @@ L = {
         "address": "Address", "na": "Not provided",
         "s_result": "2. Assessment result", "grade": "Grade", "overall": "Overall score S", "fin": "Financial score F",
         "evi": "Evidence score E", "limit": "Suggested limit", "dscr": "Projected DSCR at limit", "caps": "Caps applied",
-        "none": "None", "formula_s": "S = 0.7 × F + 0.3 × E",
+        "none": "None", "formula_s": "S = (0.65 × F + 0.35 × E) × (0.6 + 0.4 × I)",
         "s_metrics": "3. Key metrics (12 months)", "rev": "Total revenue", "rev_w": "Evidence-weighted revenue",
         "med_rev": "Median monthly revenue", "exp": "Total expenses", "net": "Net cash flow", "margin": "Margin",
         "growth": "3-month growth", "cv": "Revenue volatility (CV)", "months": "Months with data",
@@ -91,16 +100,25 @@ L = {
         "edits": "Category edits", "imports": "Recent imports",
         "s_legal": "Appendix A6. Legal statement", "page": "Page", "version": "Methodology version",
         "limit_calc": "Limit calculation", "vnd": "VND", "total": "Total",
+        "s_scope": "1b. Period, scope and assurance", "period": "Data period", "cutoff": "External data cut-off",
+        "fresh": "Freshness (days)", "stale": "Stale (> 45 days)", "complete": "Completeness", "gaps": "Gap months",
+        "onb": "Onboarding batch date", "status": "Status", "integrity_i": "Integrity multiplier I",
+        "s_recon": "5b. Monthly reconciliation", "ledger": "Ledger rev.", "bankc": "Bank credits", "matched": "Matched",
+        "unmatched": "Unmatched", "taxd": "Tax/month", "var": "Variance", "st": "St",
+        "s_integrity": "5c. Integrity checks run", "rule": "Rule", "result": "Result", "value": "Value",
+        "thr": "Threshold", "res_pass": "Pass", "res_fail": "Fail", "res_na": "n/a",
+        "s_rc": "5d. Reason codes, indicative PD band and limit build-up", "neg": "Factors lowering the score",
+        "pos": "Positive factors", "pts": "pts", "pd": "12-month PD band (indicative)",
+        "s_rep": "5e. Owner representation", "rep_ok": "The owner confirmed representation version {v} at {at}.",
+        "rep_missing": "Owner representation MISSING: the passport is a draft and cannot be shared.",
+        "s_limits": "5f. Limitations", "s_gov": "5g. Model and governance", "params": "Parameter hash",
+        "prev": "Previous versions", "superseded": "Superseded by",
         "method": [
-            "Evidence tiers (ISA/VSA 500 A31): A independent and verified (1.00); B external documents uploaded by the owner, e.g. bank statements (0.80), POS data (0.75); C entity-prepared: CSV/Excel files (0.50), unverified e-invoice XML (0.70); D AI-read photos (0.30), manual entries (0.20). Transactions corroborated by another source get a minimum weight of 0.90.",
-            "Reliability R = 0.7·R_in + 0.3·R_out, where R = sum(|amount|·w) / sum|amount|.",
-            "External coverage C = tier A/B revenue ÷ total revenue; score = min(1, C/0.8).",
-            "Reconciliation X = file/photo revenue matched in another source (±1% or ±5,000 VND, ±3 days) ÷ matchable revenue; reduced by the excess where ledger revenue > 1.3 × bank revenue.",
-            "Continuity T = 0.5·(months with A/B data ÷ 12) + 0.5·freshness (1 if ≤35 days old, linear to 0 at 120 days).",
-            "E = round(100·(0.35R + 0.25·min(1,C/0.8) + 0.20X + 0.10T)/0.90) − P (P ≤ 20: round numbers, month-end window dressing, duplicates).",
-            "F: five-pillar financial score (scale, stability, margin, transparency, growth) on the weighted ledger, revenue counted at 0.5 + 0.5·w.",
-            "S = 0.7F + 0.3E. Grades: A ≥ 80, B 65-79, C 50-64, D 35-49, E < 35. Caps: E < 40 => max D, limit 0; E 40-59 => max C; E 60-79 => max B; < 3 months of data or no A/B data => max C.",
-            "Limit L = floor to 1M(min(2·Rv, L_DSCR) × H × grade factor), capped at VND 1 billion. Rv, NCF: 6-month medians; Pmax = NCF/1.25 − existing debt service; L_DSCR = Pmax·(1−(1+r/12)^−n)/(r/12); H: 1.0/0.8/0.5/0 by E; grade factor A 1.0, B 0.85, C 0.6, D 0.3, E 0.",
+            "Evidence tiers (ISA/VSA 500, ISA 505): A direct bank connection (1.00), e-invoice verified with GDT (0.95); B+ accepted tax filing (0.85); B uploaded statement (0.80), POS (0.75); B- statement with integrity warning (0.60); C+ unverified e-invoice XML (0.70); C spreadsheet (0.50); D photo (0.30), manual (0.20); D- entry > 30 days late and unmatched (max 0.15). Matched to another source: at least 0.90; three-way match invoice + bank inflow: +0.10.",
+            "E = round(100·(0.35R + 0.25·min(1,C/0.8) + 0.20X + 0.10T)/0.90); C counts matched C/D rows as 0.5 external; bank coverage below 40% caps E at 50. Anomaly penalties moved to the integrity engine.",
+            "F = 30% capacity (DSCR at a reference loan, margin) + 20% stability (CV, trend, drawdown) + 15% history and diversification + 15% tax and compliance + 20% conduct (timely entries, debt declaration, debt group, cash buffer).",
+            "S = (0.65F + 0.35E) × (0.6 + 0.4I); I = 1 minus penalties (warn 0.05, high 0.15), critical sets I = 0. Grades: A ≥ 80, B 65-79, C 50-64, D 35-49, E < 35 or under 3 months of data.",
+            "Limit = min(3·Rv, 30% of 12-month verified revenue, L_DSCR, 15% of 12-month verified revenue for a first loan) × H(E) × grade factor × (0.6 + 0.4I), floored to 1m, capped at PASSPORT_LIMIT_CAP. L_DSCR: monthly payment ≤ min(NCF/1.25, 50% of NCF) minus existing debt service.",
         ],
     },
 }
@@ -236,7 +254,23 @@ def render(p: dict, lang: str = "vi", consent: dict | None = None) -> bytes:
              (l["address"], b.get("address") or l["na"]), (l["months"], p["metrics"]["months_of_data"])], cols=2, lw=36)
     pdf.set_font("bv", "", 7.5)
     pdf.set_text_color(*GREY)
-    pdf.multi_cell(W, 4.5, f"{l['industry']}: {b.get('industry', '')}", new_x="LMARGIN", new_y="NEXT")
+    pdf.multi_cell(W, 4.5, f"{l['industry']}: {b.get('industry', '')} ({b.get('sector_label', '')}). {b.get('mst_note', '')}",
+                   new_x="LMARGIN", new_y="NEXT")
+
+    # ---------- 1b. Period, scope, assurance ----------
+    pe = p.get("period") or {}
+    if pe:
+        section(l["s_scope"])
+        kv_grid([(l["period"], f"{_d(pe.get('period_start'), lang)} - {_d(pe.get('period_end'), lang)}"),
+                 (l["cutoff"], _d(pe.get("data_cut_off"), lang)),
+                 (l["fresh"], f"{pe.get('freshness_days') if pe.get('freshness_days') is not None else '-'}" + (f" ({l['stale']})" if pe.get("stale") else "")),
+                 (l["complete"], f"{num(pe.get('completeness_pct', 0), lang, 0)}%"),
+                 (l["gaps"], ", ".join(pe.get("gap_months") or []) or l["none"]), (l["onb"], _d(pe.get("onboarding_batch_date"), lang)),
+                 (l["status"], p.get("status_label", "")), (l["integrity_i"], num(p.get("integrity_I", 1), lang, 2))], lw=34)
+        pdf.set_font("bv", "", 7)
+        pdf.set_text_color(60, 60, 60)
+        pdf.multi_cell(W, 3.8, p.get("assurance", {}).get("scope", ""), new_x="LMARGIN", new_y="NEXT")
+        pdf.set_text_color(20, 20, 20)
 
     # ---------- 2. Result ----------
     section(l["s_result"])
@@ -296,9 +330,11 @@ def render(p: dict, lang: str = "vi", consent: dict | None = None) -> bytes:
     pdf.set_font("bv", "", 7)
     rate = num(lc["rate"], lang, 1)
     yr = "năm" if lang == "vi" else "yr"
-    pdf.multi_cell(W, 3.8, f"{l['formula_s']}. {l['limit_calc']}: 2·Rv = {vnd(lc['l_rev'])}; L_DSCR = {vnd(lc['l_dscr'])} "
-                   f"(NCF {vnd(lc['ncf'])}, Pmax {vnd(lc['pmax'])}, n = {lc['tenor']}, r = {rate}%/{yr}); "
-                   f"H = {num(lc['haircut'], lang, 2)}; {l['grade']} {g} × {num(lc['grade_factor'], lang, 2)}.",
+    pdf.multi_cell(W, 3.8, f"{l['formula_s']}, I = {num(p.get('integrity_I', 1), lang, 2)}. {l['limit_calc']}: 3·Rv = {vnd(lc['l_rev'])}; "
+                   f"L_ann = {vnd(lc.get('l_ann'))}; L_DSCR = {vnd(lc['l_dscr'])} (NCF {vnd(lc['ncf'])}, Pmax {vnd(lc['pmax'])}, "
+                   f"n = {lc['tenor']}, r = {rate}%/{yr}); L_first = {vnd(lc.get('l_first'))}; H = {num(lc['haircut'], lang, 2)}; "
+                   f"{l['grade']} {g} × {num(lc['grade_factor'], lang, 2)}; I × {num(lc.get('integrity_multiplier', 1), lang, 2)}."
+                   + (f" {p['simplified_appraisal_label']}." if p.get("simplified_appraisal_label") else ""),
                    new_x="LMARGIN", new_y="NEXT")
     pdf.set_text_color(20, 20, 20)
     pdf.set_font("bv", "B", 7.5)
@@ -323,7 +359,7 @@ def render(p: dict, lang: str = "vi", consent: dict | None = None) -> bytes:
     section(l["s_evidence"])
     y = pdf.get_y()
     x = 15
-    mix = ev["tier_mix"]
+    mix = ev.get("tier_mix_grouped") or ev["tier_mix"]
     total = sum(mix.values()) or 1
     for k in "ABCD":
         w = W * mix.get(k, 0) / total
@@ -358,6 +394,96 @@ def render(p: dict, lang: str = "vi", consent: dict | None = None) -> bytes:
     flag_lines = ev.get("flag_details") or []
     for fl in flag_lines or [l["no_flags"]]:
         pdf.multi_cell(W, 4.2, "• " + fl, new_x="LMARGIN", new_y="NEXT")
+
+    # ---------- 5b. Reconciliation ----------
+    asr = p.get("assurance") or {}
+    rm = (asr.get("reconciliation") or {}).get("months") or []
+    if rm:
+        section(l["s_recon"])
+        table([l["month"], l["ledger"], l["bankc"], l["matched"], l["unmatched"], l["taxd"], l["var"], l["st"]],
+              [16, 27, 27, 17, 27, 25, 18, W - 157],
+              [(r["month"], money(r["ledger_revenue"], lang), money(r["bank_credits"], lang), f"{num(r['matched_pct'], lang, 0)}%",
+                money(r["unmatched_amount"], lang), money(r["tax_declared"], lang) if r.get("tax_declared") else "-",
+                f"{num(r['variance_pct'], lang, 0)}%", {"green": "OK", "amber": "!", "red": "!!"}[r["status"]]) for r in rm], font=6.6)
+
+    # ---------- 5c. Integrity checks ----------
+    ig = p.get("integrity") or {}
+    if ig.get("checks"):
+        section(l["s_integrity"])
+        res = {"pass": l["res_pass"], "fail": l["res_fail"], "n/a": l["res_na"]}
+        table(["ID", l["rule"], l["result"], l["value"], l["thr"]], [12, W - 88, 30, 20, 26],
+              [(c["id"], f"{c['code']}: {c['name']}"[:60], res[c["result"]] + (f" ({c['severity']})" if c.get("severity") else ""),
+                "-" if c.get("value") is None else str(c["value"])[:10], str(c.get("threshold") or "-")[:16]) for c in ig["checks"]],
+              aligns=["L", "L", "L", "R", "R"], font=6.4)
+        pdf.set_font("bv", "", 6.8)
+        for sg in ig.get("signals", []):
+            pdf.multi_cell(W, 3.7, f"• {sg['id']} [{sg['severity']}]: {sg['text_bank']}", new_x="LMARGIN", new_y="NEXT")
+
+    # ---------- 5d. Reason codes + PD band ----------
+    rcs = p.get("reason_codes") or []
+    if rcs:
+        section(l["s_rc"])
+        pdf.set_font("bv", "B", 7.2)
+        pdf.cell(0, 4.5, l["neg"] + ":", new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("bv", "", 7.2)
+        for r in rcs:
+            if r["polarity"] == "negative":
+                pdf.multi_cell(W, 3.9, f"• {r['code']} {r['text']} (-{num(r['points'], lang, 1)} {l['pts']})", new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("bv", "B", 7.2)
+        pdf.cell(0, 4.5, l["pos"] + ":", new_x="LMARGIN", new_y="NEXT")
+        pdf.set_font("bv", "", 7.2)
+        for r in rcs:
+            if r["polarity"] == "positive":
+                pdf.multi_cell(W, 3.9, f"• {r['code']} {r['text']}", new_x="LMARGIN", new_y="NEXT")
+        pdb = p.get("pd_band") or {}
+        if pdb:
+            pdf.ln(1)
+            pdf.set_font("bv", "B", 7.2)
+            pdf.cell(0, 4.5, f"{l['pd']}: {l['grade']} {pdb.get('grade')} = {pdb.get('band')}", new_x="LMARGIN", new_y="NEXT")
+            table([l["grade"], "S", l["w"], "PD"], [20, 30, 30, W - 80],
+                  [(r["grade"], r["s_range"], num(r["grade_factor"], lang, 2), r["band"]) for r in pdb.get("table", [])], font=6.6)
+            pdf.set_font("bv", "B", 6.8)
+            pdf.set_text_color(185, 28, 28)
+            pdf.multi_cell(W, 3.7, pdb.get("label", ""), new_x="LMARGIN", new_y="NEXT")
+            pdf.set_text_color(20, 20, 20)
+
+    # ---------- 5e. Representation ----------
+    if "assurance" in p:
+        section(l["s_rep"])
+        pdf.set_font("bv", "", 7.2)
+        rp = asr.get("representation")
+        pdf.multi_cell(W, 3.9, l["rep_ok"].format(v=rp["version"], at=rp["at"]) if rp else l["rep_missing"], new_x="LMARGIN", new_y="NEXT")
+        for i in range(1, 5):
+            pdf.multi_cell(W, 3.7, f"{i}. {t(lang, f'rep.{i}')}", new_x="LMARGIN", new_y="NEXT")
+
+        # ---------- 5f. Limitations (fixed box) ----------
+        section(l["s_limits"])
+        y = pdf.get_y()
+        pdf.set_fill_color(254, 243, 199)
+        lims = asr.get("limitations") or []
+        pdf.rect(15, y, W, 4.2 * len(lims) + 2, "F")
+        pdf.set_xy(15, y + 1)
+        pdf.set_font("bv", "", 7.2)
+        for x_ in lims:
+            pdf.set_x(17)
+            pdf.multi_cell(W - 4, 4.2, "• " + x_, new_x="LMARGIN", new_y="NEXT")
+        pdf.ln(1)
+
+        # ---------- 5g. Governance ----------
+        gv = p.get("governance") or {}
+        section(l["s_gov"])
+        kv_grid([(l["version"], gv.get("model_version", "")), (l["params"], (gv.get("params_hash") or "")[:24] + "…")], lw=30)
+        pdf.set_font("bv", "", 6.8)
+        pdf.set_text_color(60, 60, 60)
+        for x_ in (gv.get("validation"), gv.get("no_retroactive"), f"Changelog: {gv.get('changelog', '')}"):
+            pdf.multi_cell(W, 3.7, "• " + str(x_), new_x="LMARGIN", new_y="NEXT")
+        vf = p.get("verification") or {}
+        if vf.get("superseded_by"):
+            pdf.multi_cell(W, 3.7, f"• {l['superseded']}: {vf['superseded_by']}", new_x="LMARGIN", new_y="NEXT")
+        if vf.get("previous_versions"):
+            pdf.multi_cell(W, 3.7, f"• {l['prev']}: " + ", ".join(f"{v['id']} ({v.get('grade')})" for v in vf["previous_versions"]),
+                           new_x="LMARGIN", new_y="NEXT")
+        pdf.set_text_color(20, 20, 20)
 
     # ---------- 6. Consent ----------
     section(l["s_consent"])

@@ -30,4 +30,4 @@ def verify(doc_id: str, request: Request, db: Session = Depends(get_db)):
     did = doc_id.strip().upper()[:32]
     r = PS.verify(db, did) if len(doc_id) <= 32 else None
     return r or {"valid": False, "id": did, "business_name_masked": None, "issued_at": None, "valid_until": None,
-                 "sha256": None, "grade": None, "revoked": False}
+                 "sha256": None, "grade": None, "revoked": False, "expired": None, "model_version": None}

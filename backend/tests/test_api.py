@@ -36,7 +36,7 @@ def test_nongsan_over_1_ty(client):
 
 
 def test_consent_over_180_rejected(client):
-    r = client.post(f"{P}/consents", json={"bank_id": 2, "scopes": ["passport"], "purpose": "x", "days": 181}, headers=H(client, "thoitrang@demo.vn"))
+    r = client.post(f"{P}/consents", json={"bank_id": 2, "scopes": ["passport"], "purpose": "x", "days": 181}, headers=H(client, "nongsan@demo.vn"))
     assert r.status_code == 422
 
 
@@ -71,14 +71,14 @@ def test_cross_tenant(client):
     cafe = biz_id("cafe@demo.vn")
     with SessionLocal() as db:
         tid = db.query(Transaction.id).filter_by(business_id=cafe).first()[0]
-    r = client.patch(f"{P}/transactions/{tid}", json={"category": "Khác"}, headers=H(client, "thoitrang@demo.vn"))
+    r = client.patch(f"{P}/transactions/{tid}", json={"category": "Khác"}, headers=H(client, "nongsan@demo.vn"))
     assert r.status_code == 404
     assert client.get(f"{P}/bank/profiles/{cafe}", headers=H(client, "canbo@nganhangsao.vn")).status_code == 403
 
 
 def test_scope_enforcement_and_single_active(client):
-    hkd, bank = H(client, "thoitrang@demo.vn"), H(client, "canbo@nganhangsao.vn")
-    bid = biz_id("thoitrang@demo.vn")
+    hkd, bank = H(client, "nongsan@demo.vn"), H(client, "canbo@nganhangsao.vn")
+    bid = biz_id("nongsan@demo.vn")
     assert client.post(f"{P}/consents", json={"bank_id": 2, "scopes": [], "days": 30}, headers=hkd).status_code == 422
     assert client.post(f"{P}/consents", json={"bank_id": 2, "scopes": ["all"], "days": 30}, headers=hkd).status_code == 422
     assert client.post(f"{P}/consents", json={"bank_id": 2, "scopes": ["passport", "health"], "days": 30}, headers=hkd).status_code == 200
@@ -106,7 +106,7 @@ def test_expired_consent_denied(client):
 
 
 def test_days_bounds(client):
-    hkd = H(client, "thoitrang@demo.vn")
+    hkd = H(client, "nongsan@demo.vn")
     for d in (0, 181):
         assert client.post(f"{P}/consents", json={"bank_id": 1, "scopes": ["passport"], "days": d}, headers=hkd).status_code == 422
 
@@ -174,7 +174,7 @@ def test_stress_validation_and_dscr(client):
 
 
 def test_csv_dedupe(client):
-    hkd = H(client, "thoitrang@demo.vn")
+    hkd = H(client, "nongsan@demo.vn")
     csv = "Ngày;Số tiền;Diễn giải\n01/03/2026;150000;Bán áo test\n02/03/2026;-50000;Mua túi test\n03/03/2026;275000;Bán váy test\n".encode()
     r1 = client.post(f"{P}/ingest/file", files={"file": ("a.csv", csv, "text/csv")}, headers=hkd).json()
     r2 = client.post(f"{P}/ingest/file", files={"file": ("a.csv", csv, "text/csv")}, headers=hkd).json()
@@ -291,7 +291,8 @@ def test_passport_pdf_and_verify(client):
     doc = client.get(f"{P}/passport", headers=hkd).json()["document"]
     v = client.get(f"{P}/verify/{doc['id']}").json()
     assert v["valid"] is True and v["sha256"] == doc["sha256"] and v["revoked"] is False and v["grade"]
-    assert "***" in v["business_name_masked"] and set(v) == {"valid", "id", "business_name_masked", "issued_at", "valid_until", "sha256", "grade", "revoked"}
+    assert "***" in v["business_name_masked"] and set(v) == {"valid", "id", "business_name_masked", "issued_at", "valid_until", "sha256", "grade", "revoked", "expired", "model_version"}
+    assert v["model_version"] == "TL-SCORE-3.0" and v["expired"] is False
     u = client.get(f"{P}/verify/TL-2026-DEADBEEF").json()
     assert u["valid"] is False
     assert client.get(f"{P}/passport/pdf").status_code == 401
@@ -300,9 +301,9 @@ def test_passport_pdf_and_verify(client):
 
 
 def test_bank_pdf_scope(client):
-    hkd = H(client, "thoitrang@demo.vn")
+    hkd = H(client, "nongsan@demo.vn")
     bank = H(client, "canbo@nganhangxanh.vn")
-    bid = biz_id("thoitrang@demo.vn")
+    bid = biz_id("nongsan@demo.vn")
     assert client.post(f"{P}/consents", json={"bank_id": 1, "scopes": ["monthly"], "days": 10}, headers=hkd).status_code == 200
     assert client.get(f"{P}/bank/profiles/{bid}/pdf", headers=bank).status_code == 403
     assert client.post(f"{P}/consents", json={"bank_id": 1, "scopes": ["passport"], "days": 10}, headers=hkd).status_code == 200

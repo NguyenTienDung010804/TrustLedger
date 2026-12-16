@@ -1,5 +1,5 @@
-# TrustLedger v2 — hợp đồng API (base http://localhost:8000/api/v1, JSON, Bearer JWT)
-Vai trò: hkd | bank. Tài khoản demo (mật khẩu Demo1234): cafe@demo.vn, nongsan@demo.vn, thoitrang@demo.vn (hkd); canbo@nganhangxanh.vn (bank "Ngân hàng Xanh Demo"), canbo@nganhangsao.vn (bank "Ngân hàng Sao Demo"). Seed 12 tháng giao dịch; cafe đã consent cho Ngân hàng Xanh.
+# TrustLedger v2: hợp đồng API (base http://localhost:8000/api/v1, JSON, Bearer JWT)
+Vai trò: hkd | bank. Tài khoản demo (mật khẩu Demo1234): cafe@demo.vn (tốt, hạng B), nongsan@demo.vn (C, 10 tháng), thoitrang@demo.vn (HỒ SƠ GIAN LẬN, bị chặn), taphoa@demo.vn (4 tháng, đang xây dựng lịch sử) (hkd); canbo@nganhangxanh.vn (bank "Ngân hàng Xanh Demo"), canbo@nganhangsao.vn (bank "Ngân hàng Sao Demo"). Seed 12 tháng giao dịch; cafe đã consent cho Ngân hàng Xanh.
 
 POST /auth/login {email,password} -> {access_token, user:{id,email,role,name,business_id?,bank_id?}}
 POST /auth/register {email,password,name,business_name,tax_code,industry_group(1-4),agree:true} -> như login
@@ -43,7 +43,7 @@ GET  /passport/pdf?lang=vi|en -> application/pdf (attachment). Ghi audit "passpo
 POST /passport/stress {loan_amount(0<x<=5e10),months(1-360),rate_pct(0-50)} -> {scenarios:[{name,dscr,ok}],monthly_payment,existing_debt_service}
      DSCR = (doanh thu TB tháng × hệ số − chi phí hoạt động TB, trừ 'Trả nợ vay') / (khoản trả mới + 'Trả nợ vay' TB hiện có)
 GET  /consents -> [{id,bank_id,bank_name,scopes,purpose,created_at,expires_at,revoked_at,active}]   (thời gian ISO UTC có 'Z')
-POST /consents {bank_id,scopes:["passport"|"monthly"|"health"|"stress"] (>=1),purpose(<=300),days(1-180)}
+POST /consents (409 {detail:{code:"passport_blocked",status,reasons,message}} nếu có scope passport mà hộ chiếu bị chặn hoặc chưa có cam kết của chủ hộ) {bank_id,scopes:["passport"|"monthly"|"health"|"stress"] (>=1),purpose(<=300),days(1-180)}
      Phạm vi: passport=hộ chiếu tín dụng, monthly=thu chi theo tháng, health=sức khỏe tài chính, stress=ngân hàng được thử khoản vay.
      Mỗi ngân hàng chỉ 1 quyền hiệu lực: tạo mới sẽ thu hồi quyền cũ.
 GET  /audit -> [{at,action,label,actor_name,is_bank,detail}]  (50 mục mới nhất: ai đã xem/làm gì với dữ liệu của bạn)
@@ -56,7 +56,50 @@ GET  /bank/profiles/{business_id}?lang=vi|en -> {consent, passport?, monthly?, h
 GET  /bank/profiles/{business_id}/pdf?lang=vi|en -> application/pdf (cần scope passport, 403 nếu thiếu; PDF có thông tin consent). Audit "bank.passport_pdf".
 POST /bank/profiles/{business_id}/stress {loan_amount,months,rate_pct}   (403 "Doanh nghiệp không chia sẻ phạm vi này" nếu thiếu scope stress)
 # PUBLIC (không cần đăng nhập)
-GET  /verify/{doc_id} -> {valid,id,business_name_masked,issued_at,valid_until,sha256,grade,revoked}
+GET  /verify/{doc_id} -> {valid,id,business_name_masked,issued_at,valid_until,sha256,grade,revoked,expired,model_version}
      valid = mã băm khớp payload đã lưu && chưa thu hồi && còn hạn. Mã không tồn tại -> 200 {valid:false,id, các trường khác null, revoked:false}.
      Giới hạn 30 yêu cầu/phút/IP (429). Frontend: trang /verify/:id.
 Lỗi: mọi lỗi trả {detail} tiếng Việt; 422 kiểm tra dữ liệu: {detail:"Dữ liệu không hợp lệ: <trường>",errors}
+
+# TL-SCORE-3.0 (thay thế mô tả TL-EVID-1.0 ở trên khi có khác biệt). Chi tiết: docs/METHODOLOGY.md
+GET  /passport?lang= -> như trên, thêm các khóa:
+     score(S), score_raw, financial_score(F), evidence_score(E), integrity_I(0-1), grade, grade_label,
+     status:"ok"|"draft"|"building"|"under_review"|"blocked", status_label, status_reasons:[key], shareable:bool,
+     reason_codes:[{code:"R01".."R14"|"P01".."P05",polarity:"negative"|"positive",points,text}] (tối đa 4 âm + 3 dương),
+     suggested_limit, simplified_appraisal:bool, simplified_appraisal_label|null,
+     pillars:[{key:"capacity"|"stability"|"history"|"tax"|"conduct"|"evidence",name,score(0-100),max:100,weight_pct(30/20/15/15/20; evidence 35 = tỷ trọng trong S),reason,
+               signals:[{key,score|null,value,weight,label}]}],
+     integrity:{status:"clear"|"review"|"alert",I,label,high_count,critical,excluded_count,excluded_amount,
+                signals:[{id:"IG01".."IG22",code,severity:"info"|"warn"|"high"|"critical",value,threshold,evidence_ids,text_owner,text_bank}],
+                flags:[{id,severity,text}],
+                checks:[{id,code,name,result:"pass"|"fail"|"n/a",passed:bool|null,severity|null,value,threshold,detail}] (luôn đủ 22 quy tắc)},
+     pd_band:{grade,band,indicative_pd_pct,calibrated:false,label,note,table:[{grade,s_range,grade_factor,band}]},
+     assurance:{scope,completeness_pct,period_from,period_to,cutoff,freshness_days,stale,gap_months,onboarding_batch_date,
+                reconciliation:{external_confirmed_pct,matched_pct,months:[{month,ledger_revenue,bank_credits,matched_pct,unmatched_amount,tax_declared|null,variance_pct,status:"green"|"amber"|"red"}]},
+                model_version,params_hash,limitations:[string],representation:{at,version}|null},
+     period:{period_start,period_end,data_cut_off,freshness_days,stale,completeness_pct,gap_months,onboarding_batch_date},
+     business: thêm mst_verified:false, mst_note, sector, sector_label, owner_masked,
+     limit_calc:{rv,ncf,existing_debt_service,pmax,l_rev(3·Rv),l_ann(30% DT xác minh 12T),l_dscr,l_first(15%),binding,haircut,grade_factor,integrity_multiplier,dscr,min_dscr,tenor,rate,cap(500tr),limit,verified_revenue_12m},
+     governance:{model_version,params_hash,changelog,validation,no_retroactive}, model_version:"TL-SCORE-3.0", params_hash,
+     evidence: tier ∈ A|B+|B|B-|C+|C|D|D-; tier_mix (8 khóa), tier_mix_grouped{A,B,C,D}, ab_share, unmatched_count; components.P luôn 0,
+     metrics: thêm verified_revenue_12m, excluded_revenue, trend_pct_per_month, cash_buffer_months, dscr_reference, top1_payer_pct,
+              repeat_payer_pct, late_entry_pct, einvoice_share_pct, ab_share_pct, integrity_I, existing_debt_service,
+     document: thêm model_version, params_hash, prev_id; verification:{superseded_by|null, previous_versions:[{id,issued_at,sha256,grade,revoked}]},
+     suggestions:[...] (CHỈ góc nhìn chủ hộ; không có trong /bank/profiles, không nằm trong sha256).
+     Mục suggestion: {id ("S01".."S15", S11 có hậu tố "-IGxx"),rule,kind,action:"upload_bank"|"upload_einvoice"|"consistency"|"reduce_cash"|"other",
+                      priority(1..),effort(1-3),est_points,impact_points(=est_points),est_limit_delta,title,body,detail(=body),
+                      progress:{current,target,unit:"months"|"pct",text}|null}  (tối đa 6; sắp theo est_points/effort; S15 cam kết luôn đầu nếu thiếu)
+GET  /passport/suggestions?lang= -> {score,grade,items:[suggestion]}
+GET  /passport/summary?lang= -> {grade,grade_label,score,financial_score,evidence_score,integrity_I,integrity_status,integrity_label,status,status_label,
+       status_reasons,shareable,suggested_limit,simplified_appraisal,pd_band,reason_codes(3 âm),positive_codes(3),suggestions(3),suggestions_total,
+       delta_vs_last_month:{as_of,score,grade_prev,limit}|null,months_of_data,model_version}   (không phát hành tài liệu, dùng cho màn hình chính)
+GET  /representation?lang= -> {version:"REP-1.0",title,items:[4 câu cam kết],accepted:bool,accepted_at|null}
+POST /representation {version,accept_all:true} -> {accepted,version,accepted_at}   (lưu IP, thời điểm, phiên bản; audit "representation.accept")
+GET  /debts -> [{id,lender,monthly_payment,outstanding,debt_group(1-5),declared_at,none}]
+POST /debts {lender,monthly_payment,outstanding,debt_group(1-5)} hoặc {none:true} (khai báo không có khoản vay) -> debt
+DELETE /debts/{id}
+     Nhóm nợ 3-5 (Thông tư 11/2021) hoặc tín hiệu critical (vd IG16 nợ ẩn) => grade D, hạn mức 0, status "blocked", chia sẻ trả 409.
+     Thiếu cam kết của chủ hộ => status "draft" (hoặc "building" nếu < 6 tháng), shareable=false, chia sẻ trả 409.
+Mô hình dữ liệu mới: Transaction.created_at/import_batch_id/edited_count; DebtDeclaration; Representation; Business.owner_name/sector/
+     declared_revenue_12m/tax_filing_date; PassportDocument.model_version/params_hash/prev_id; AuditLog.prev_hash (chuỗi băm, chỉ ghi thêm).
+     Cấu hình qua env: PASSPORT_LIMIT_CAP (500000000), EINV_THRESHOLD (1000000000), PASSPORT_RATE_PCT, PASSPORT_TENOR_MONTHS.

@@ -27,6 +27,10 @@ class Business(Base):
     tax_code: Mapped[str] = mapped_column(String(30), default="")
     industry_group: Mapped[int] = mapped_column(Integer, default=2)
     cash_balance: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    owner_name: Mapped[str] = mapped_column(String(200), default="")
+    sector: Mapped[str] = mapped_column(String(20), default="")
+    declared_revenue_12m: Mapped[int | None] = mapped_column(BigInteger, nullable=True)
+    tax_filing_date: Mapped[date | None] = mapped_column(Date, nullable=True)
 
 
 class User(Base):
@@ -55,6 +59,9 @@ class Transaction(Base):
     is_anomaly: Mapped[bool] = mapped_column(Boolean, default=False)
     source_kind: Mapped[str] = mapped_column(String(20), default="bank")
     dedup_key: Mapped[str] = mapped_column(String(80), index=True, default="")
+    created_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True, default=now_utc)
+    import_batch_id: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    edited_count: Mapped[int] = mapped_column(Integer, default=0)
 
 
 class Consent(Base):
@@ -87,6 +94,7 @@ class AuditLog(Base):
     business_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     action: Mapped[str] = mapped_column(String(60))
     detail: Mapped[str] = mapped_column(String(400), default="")
+    prev_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
 
 class PassportDocument(Base):
@@ -101,3 +109,57 @@ class PassportDocument(Base):
     issued_at: Mapped[datetime] = mapped_column(DateTime)
     valid_until: Mapped[datetime] = mapped_column(DateTime)
     revoked: Mapped[bool] = mapped_column(Boolean, default=False)
+    model_version: Mapped[str | None] = mapped_column(String(20), nullable=True)
+    params_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    prev_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
+
+
+class DebtDeclaration(Base):
+    """Tự khai báo khoản vay hiện có (nhóm nợ theo Thông tư 11/2021/TT-NHNN). lender='' và monthly_payment=0: khai báo không có khoản vay."""
+    __tablename__ = "debt_declarations"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("businesses.id"), index=True)
+    lender: Mapped[str] = mapped_column(String(200), default="")
+    monthly_payment: Mapped[int] = mapped_column(BigInteger, default=0)
+    outstanding: Mapped[int] = mapped_column(BigInteger, default=0)
+    debt_group: Mapped[int] = mapped_column(Integer, default=1)
+    declared_at: Mapped[datetime] = mapped_column(DateTime, default=now_utc)
+
+
+class Representation(Base):
+    """Cam kết của chủ hộ (tương tự thư giải trình ISA 580) trước khi phát hành hộ chiếu."""
+    __tablename__ = "representations"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("businesses.id"), index=True)
+    user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    version: Mapped[str] = mapped_column(String(20))
+    ip: Mapped[str] = mapped_column(String(64), default="")
+    at: Mapped[datetime] = mapped_column(DateTime, default=now_utc)
+
+
+def audit_hash(prev: str | None, a: "AuditLog") -> str:
+    import hashlib
+    at = a.at.replace(microsecond=0).isoformat() if a.at else ""
+    return hashlib.sha256(f"{prev or ''}|{at}|{a.actor_user_id}|{a.business_id}|{a.action}|{a.detail}".encode()).hexdigest()
+
+
+def _chain_audit(session, flush_context, instances):
+    """Nhật ký chỉ ghi thêm, nối chuỗi băm: prev_hash = băm của bản ghi liền trước."""
+    new = [o for o in session.new if isinstance(o, AuditLog) and o.prev_hash is None]
+    if not new:
+        return
+    from sqlalchemy import select
+    with session.no_autoflush:
+        last = session.execute(select(AuditLog).order_by(AuditLog.id.desc()).limit(1)).scalars().first()
+    prev = audit_hash(last.prev_hash, last) if last else "genesis"
+    for o in new:
+        if o.at is None:
+            o.at = now_utc()
+        o.at = o.at.replace(microsecond=0)
+        o.prev_hash = prev
+        prev = audit_hash(prev, o)
+
+
+from sqlalchemy import event as _event  # noqa: E402
+from sqlalchemy.orm import Session as _Session  # noqa: E402
+_event.listen(_Session, "before_flush", _chain_audit)
