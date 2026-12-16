@@ -12,3 +12,5 @@ pytest
 httpx
 psycopg[binary]
 defusedxml
+fpdf2
+segno

@@ -2,10 +2,10 @@ import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode }
 import { Send, Bot, Info, RotateCcw } from 'lucide-react'
 import { PageTitle } from '../components/ui'
 import { api, ApiError } from '../api'
+import { useT } from '../i18n'
+import { getLang } from '../i18n/store'
 
 interface M { role: 'user' | 'assistant'; content: string }
-const hints = ['Doanh thu tháng này thế nào?', 'Tôi nên nộp thuế bao nhiêu?', 'Làm sao tăng điểm tín dụng?', 'Chi phí nào đang tăng?']
-const GREETING: M = { role: 'assistant', content: 'Xin chào! Tôi có thể giúp gì cho việc kinh doanh của bạn?' }
 
 /** Minimal safe markdown: **bold**, bullet/numbered lists, line breaks. */
 function inline(s: string): ReactNode[] {
@@ -28,6 +28,8 @@ function Md({ text }: { text: string }) {
 }
 
 export default function Assistant() {
+  const ta2 = useT().ai
+  const GREETING: M = { role: 'assistant', content: ta2.greeting }
   const [msgs, setMsgs] = useState<M[]>([GREETING])
   const [text, setText] = useState(''); const [busy, setBusy] = useState(false); const [notice, setNotice] = useState('')
   const end = useRef<HTMLDivElement>(null); const ta = useRef<HTMLTextAreaElement>(null)
@@ -37,14 +39,14 @@ export default function Assistant() {
     if (!t.trim() || busy) return
     const next = [...msgs, { role: 'user', content: t.trim() } as M]
     setMsgs(next); setText(''); setBusy(true); setNotice('')
-    try { const r = await api<{ reply: string }>('/ai/chat', { body: { messages: next.slice(1) } }); setMsgs([...next, { role: 'assistant', content: r.reply }]) }
-    catch (e) { setNotice(e instanceof ApiError && e.status === 503 ? 'Trợ lý AI chưa được bật (thiếu khóa API). Vui lòng quay lại sau nhé.' : (e as Error).message) } finally { setBusy(false) }
+    try { const r = await api<{ reply: string }>('/ai/chat', { body: { messages: next.slice(1), lang: getLang() } }); setMsgs([...next, { role: 'assistant', content: r.reply }]) }
+    catch (e) { setNotice(e instanceof ApiError && e.status === 503 ? ta2.off : (e as Error).message) } finally { setBusy(false) }
   }
   const submit = (e: FormEvent) => { e.preventDefault(); send(text) }
   const reset = () => { setMsgs([GREETING]); setNotice(''); setText('') }
   return (
     <div className="flex flex-col h-[calc(100dvh-11rem)] md:h-[calc(100dvh-4rem)]">
-      <PageTitle title="Trợ lý AI" sub="Hỏi về doanh thu, thuế, dòng tiền" right={msgs.length > 1 ? <button className="btn btn-ghost !py-1.5" onClick={reset}><RotateCcw size={14} />Cuộc trò chuyện mới</button> : undefined} />
+      <PageTitle title={ta2.title} sub={ta2.sub} right={msgs.length > 1 ? <button className="btn btn-ghost !py-1.5" onClick={reset}><RotateCcw size={14} />{ta2.newChat}</button> : undefined} />
       <div className="flex-1 overflow-y-auto space-y-3 pr-1" aria-live="polite" aria-busy={busy}>
         {msgs.map((m, i) => (
           <div key={i} className={`flex gap-2 ${m.role === 'user' ? 'justify-end' : ''}`}>
@@ -52,16 +54,16 @@ export default function Assistant() {
             <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${m.role === 'user' ? 'bg-primary text-white rounded-br-md whitespace-pre-wrap' : 'card rounded-bl-md'}`}>{m.role === 'assistant' ? <Md text={m.content} /> : m.content}</div>
           </div>
         ))}
-        {busy && <div className="flex gap-2"><span className="h-8 w-8 rounded-full bg-gradient-to-br from-primary to-accent text-white grid place-items-center shrink-0"><Bot size={16} /></span><div className="card rounded-2xl px-4 py-3 typing flex gap-1" aria-label="Trợ lý đang trả lời">{[0, 1, 2].map(i => <span key={i} className="h-2 w-2 rounded-full bg-slate-400" />)}</div></div>}
+        {busy && <div className="flex gap-2"><span className="h-8 w-8 rounded-full bg-gradient-to-br from-primary to-accent text-white grid place-items-center shrink-0"><Bot size={16} /></span><div className="card rounded-2xl px-4 py-3 typing flex gap-1" aria-label={ta2.typing}>{[0, 1, 2].map(i => <span key={i} className="h-2 w-2 rounded-full bg-slate-400" />)}</div></div>}
         {notice && <div role="alert" className="rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm p-3 flex gap-2"><Info size={16} className="shrink-0 mt-0.5" />{notice}</div>}
         <div ref={end} />
       </div>
-      <div className="flex gap-2 overflow-x-auto no-scrollbar py-2 -mx-1 px-1">{hints.map(h => <button key={h} disabled={busy} onClick={() => send(h)} className="shrink-0 text-xs px-3 py-1.5 rounded-full bg-blue-50 text-primary font-medium hover:bg-blue-100 disabled:opacity-50">{h}</button>)}</div>
+      <div className="flex gap-2 overflow-x-auto no-scrollbar py-2 -mx-1 px-1">{ta2.hints.map(h => <button key={h} disabled={busy} onClick={() => send(h)} className="shrink-0 text-xs px-3 py-1.5 rounded-full bg-blue-50 text-primary font-medium hover:bg-blue-100 disabled:opacity-50">{h}</button>)}</div>
       <form onSubmit={submit} className="flex gap-2 items-end">
-        <label htmlFor="ai-input" className="sr-only">Câu hỏi</label>
-        <textarea id="ai-input" ref={ta} rows={1} className="input resize-none" placeholder="Nhập câu hỏi... (Enter để gửi)" value={text} onChange={e => setText(e.target.value)}
+        <label htmlFor="ai-input" className="sr-only">{ta2.question}</label>
+        <textarea id="ai-input" ref={ta} rows={1} className="input resize-none" placeholder={ta2.placeholder} value={text} onChange={e => setText(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(text) } }} />
-        <button className="btn btn-primary h-[42px]" disabled={busy || !text.trim()} aria-label="Gửi"><Send size={16} /></button>
+        <button className="btn btn-primary h-[42px]" disabled={busy || !text.trim()} aria-label={ta2.send}><Send size={16} /></button>
       </form>
     </div>
   )

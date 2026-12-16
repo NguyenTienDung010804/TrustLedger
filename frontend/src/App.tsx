@@ -18,6 +18,7 @@ const Books = lazy(loaders['/app/books'])
 const Consent = lazy(loaders['/app/consent'])
 const Assistant = lazy(loaders['/app/assistant'])
 const BankHome = lazy(() => loaders['/bank']().then(m => ({ default: m.BankHome })))
+const Verify = lazy(() => import('./pages/Verify'))
 const BankDetail = lazy(() => loaders['/bank']().then(m => ({ default: m.BankDetail })))
 
 function SessionWatcher() {
@@ -45,6 +46,7 @@ export default function App() {
           <Route path="/" element={<Landing />} />
           <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
+          <Route path="/verify/:id" element={<Verify />} />
           <Route path="/app" element={<Guard role="hkd"><Layout kind="hkd" /></Guard>}>
             <Route index element={<Dashboard />} />
             <Route path="upload" element={<Upload />} />

@@ -20,7 +20,7 @@ REVENUE_EXEMPT = int(os.getenv("REVENUE_EXEMPT") or 500_000_000)
 LEGAL_BASIS = "Thông tư 40/2021/TT-BTC (tỷ lệ % trên doanh thu theo nhóm ngành)"
 LOAN_IN, LOAN_PAY = "Vốn vay", "Trả nợ vay"
 
-Row = namedtuple("Row", "date amount direction category source_kind is_anomaly")
+Row = namedtuple("Row", "date amount direction category source_kind is_anomaly counterparty")
 
 
 def today_vn() -> date:
@@ -29,7 +29,7 @@ def today_vn() -> date:
 
 def _rows(db, bid, since: date | None = None, until: date | None = None) -> list[Row]:
     T = Transaction
-    q = select(T.date, T.amount, T.direction, T.category, T.source_kind, T.is_anomaly).where(T.business_id == bid)
+    q = select(T.date, T.amount, T.direction, T.category, T.source_kind, T.is_anomaly, T.counterparty).where(T.business_id == bid)
     if since:
         q = q.where(T.date >= since)
     if until:
@@ -192,41 +192,42 @@ def grade_of(score):
     return next(g for s, g in GRADES if score >= s)
 
 
-def health_rows(rows, today):
+def health_rows(rows, today, lang="vi", weighted=False):
+    from ..i18n import t, money, num
     ms = monthly_rows(rows, today)
     inc = [m["income"] for m in ms]
     exp = [m["expense"] for m in ms]
     rev = rev12_rows(rows, today)
-    rows = [t for t in rows if t.date >= today - timedelta(days=365)]
+    rows = [t_ for t_ in rows if t_.date >= today - timedelta(days=365)]
     pillars = []
     s = min(20, round(rev / 1_200_000_000 * 20))
-    pillars.append(("scale", "Quy mô doanh thu", s, f"Doanh thu 12 tháng đạt {rev:,} đ.".replace(",", ".")))
+    pillars.append(("scale", t(lang, "p.scale"), s, t(lang, "r.scale_w" if weighted else "r.scale", rev=money(rev, lang))))
     nz = [x for x in inc[:-1] if x > 0]
     cv = statistics.pstdev(nz) / statistics.mean(nz) if len(nz) > 2 and statistics.mean(nz) else 1
     s = max(0, min(20, round(20 * (1 - cv / 0.6))))
-    pillars.append(("stability", "Ổn định dòng tiền", s, f"Doanh thu các tháng biến động {cv*100:.0f}% so với mức trung bình." + (" Khá ổn định." if cv < 0.25 else " Cần cải thiện độ đều.")))
+    pillars.append(("stability", t(lang, "p.stability"), s, t(lang, "r.stability", cv=f"{cv*100:.0f}") + t(lang, "r.stability_ok" if cv < 0.25 else "r.stability_bad")))
     ti, te = sum(inc), sum(exp)
     margin = (ti - te) / ti if ti else 0
     s = max(0, min(20, round(margin / 0.25 * 20)))
-    pillars.append(("margin", "Biên lợi nhuận", s, f"Lợi nhuận ròng chiếm {margin*100:.1f}% doanh thu (không tính tiền vay)."))
+    pillars.append(("margin", t(lang, "p.margin"), s, t(lang, "r.margin", m=num(margin * 100, lang))))
     n = len(rows) or 1
-    bankshare = sum(1 for t in rows if t.source_kind == "bank") / n
-    anom = sum(1 for t in rows if t.is_anomaly) / n
+    bankshare = sum(1 for t_ in rows if t_.source_kind == "bank") / n
+    anom = sum(1 for t_ in rows if t_.is_anomaly) / n
     s = max(0, min(20, round(20 * (0.6 * bankshare + 0.4 * (1 - min(1, anom / 0.05)))))) if rows else 0
-    pillars.append(("transparency", "Minh bạch dữ liệu", s, f"{bankshare*100:.0f}% giao dịch có nguồn sao kê ngân hàng; {anom*100:.1f}% giao dịch bất thường."))
+    pillars.append(("transparency", t(lang, "p.transparency"), s, t(lang, "r.transparency", bank=f"{bankshare*100:.0f}", anom=num(anom * 100, lang))))
     a, b = sum(inc[-4:-1]), sum(inc[-7:-4])
     g = (a - b) / b if b else 0
     if b:
         s = max(0, min(20, round(10 + g / 0.2 * 10)))
-        r = f"Doanh thu 3 tháng gần nhất {'tăng' if g >= 0 else 'giảm'} {abs(g)*100:.1f}% so với 3 tháng trước đó."
+        r = t(lang, "r.growth_up" if g >= 0 else "r.growth_down", g=num(abs(g) * 100, lang))
     else:
-        s, r = 0, "Chưa đủ dữ liệu để đánh giá tăng trưởng."
-    pillars.append(("growth", "Xu hướng tăng trưởng", s, r))
+        s, r = 0, t(lang, "r.growth_na")
+    pillars.append(("growth", t(lang, "p.growth"), s, r))
     score = sum(p[2] for p in pillars)
     enough = sum(1 for x in inc if x > 0) >= 3 and rev > 0
     return {"score": score, "grade": grade_of(score) if enough else "E",
             "pillars": [{"key": k, "name": n_, "score": s_, "max": 20, "reason": r_} for k, n_, s_, r_ in pillars],
-            "_enough": enough}
+            "_enough": enough, "_cv": cv, "_margin": margin, "_growth": g if b else None, "_anom": anom}
 
 
 def _pub(h):
@@ -253,27 +254,9 @@ def trust(db, bid):
     return {"score": score, "tiers": tiers, "anomalies": [tx_out(t) for t in an]}
 
 
-def passport_rows(rows, today, b):
-    h = health_rows(rows, today)
-    ms = monthly_rows(rows, today)
-    rev = rev12_rows(rows, today)
-    full = ms[:-1]  # 11 tháng đã trọn vẹn, bỏ tháng hiện tại
-    avg_net = round(sum(m["income"] - m["expense"] for m in full) / len(full))
-    reasons = [f"{p['name']}: {p['reason']}" for p in sorted(h["pillars"], key=lambda p: -p["score"])]
-    if not h["_enough"]:
-        grade, limit = "E", 0
-        reasons = ["Chưa đủ dữ liệu (cần ≥3 tháng)"] + reasons
-    else:
-        grade = h["grade"]
-        mult = {"A": 12, "B": 9, "C": 6, "D": 3, "E": 0}[grade]
-        limit = max(0, round(avg_net * mult / 1_000_000) * 1_000_000)
-    return {"business": {"name": b.name, "tax_code": b.tax_code, "industry": INDUSTRY.get(b.industry_group, "")},
-            "score": h["score"], "grade": grade, "revenue_12m": rev, "avg_monthly_net": avg_net,
-            "reasons": reasons, "suggested_limit": limit}
-
-
-def passport(db, bid, c=None):
-    return passport_rows(*(c or ctx(db, bid)), db.get(Business, bid))
+def passport(db, bid, c=None, lang="vi"):
+    from .passport import build
+    return build(db, bid, c or ctx(db, bid), lang)
 
 
 def _pay(loan, months, rate_pct):

@@ -87,3 +87,17 @@ class AuditLog(Base):
     business_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
     action: Mapped[str] = mapped_column(String(60))
     detail: Mapped[str] = mapped_column(String(400), default="")
+
+
+class PassportDocument(Base):
+    """Hộ chiếu tín dụng đã phát hành: lưu payload + SHA-256 để trang /verify đối chiếu."""
+    __tablename__ = "passport_documents"
+    __table_args__ = (Index("ix_pdoc_biz_sha", "business_id", "sha256"),)
+    id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("businesses.id"), index=True)
+    lang: Mapped[str] = mapped_column(String(2), default="vi")
+    payload_json: Mapped[str] = mapped_column(Text)
+    sha256: Mapped[str] = mapped_column(String(64))
+    issued_at: Mapped[datetime] = mapped_column(DateTime)
+    valid_until: Mapped[datetime] = mapped_column(DateTime)
+    revoked: Mapped[bool] = mapped_column(Boolean, default=False)

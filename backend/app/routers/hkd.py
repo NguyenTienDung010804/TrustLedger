@@ -1,7 +1,7 @@
 import json
 from datetime import timedelta
 from typing import Literal
-from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query
+from fastapi import APIRouter, Depends, HTTPException, UploadFile, File, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials
 from pydantic import BaseModel, Field
 from sqlalchemy import or_, func
@@ -9,7 +9,7 @@ from sqlalchemy.orm import Session
 from ..db import engine, get_db
 from ..models import Transaction, Consent, Bank, AuditLog, User, now_utc, iso_z
 from ..security import current_hkd, bearer, current_user
-from ..services import analytics as A, ingest as I, ai
+from ..services import analytics as A, ingest as I, ai, passport as PS
 from ..services.classifier import CATEGORIES
 
 router = APIRouter()
@@ -185,9 +185,26 @@ def s2a(year: int | None = Query(None, ge=2000, le=2100), quarter: int | None = 
     return A.books_s2a(db, u.business_id, year, quarter)
 
 
+LANG_Q = Query("vi", pattern="^(vi|en)$")
+
+
+def pdf_response(data: bytes, doc_id: str, lang: str):
+    from fastapi.responses import Response
+    return Response(data, media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="TrustLedger-{doc_id}-{lang}.pdf"',
+                             "Cache-Control": "no-store"})
+
+
 @router.get("/passport")
-def passport(u: User = Depends(current_hkd), db: Session = Depends(get_db)):
-    return A.passport(db, u.business_id)
+def passport(request: Request, lang: str = LANG_Q, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+    return PS.issue(db, u.business_id, A.passport(db, u.business_id, lang=lang), request, u.id)
+
+
+@router.get("/passport/pdf")
+def passport_pdf(request: Request, lang: str = LANG_Q, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+    from ..services import pdf as PDF
+    p = PS.issue(db, u.business_id, A.passport(db, u.business_id, lang=lang), request, u.id, action="passport.pdf")
+    return pdf_response(PDF.render(p, lang), p["document"]["id"], lang)
 
 
 class StressIn(BaseModel):

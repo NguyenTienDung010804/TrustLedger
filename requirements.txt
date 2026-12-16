@@ -10,3 +10,5 @@ anthropic
 python-dotenv
 psycopg[binary]
 defusedxml
+fpdf2
+segno

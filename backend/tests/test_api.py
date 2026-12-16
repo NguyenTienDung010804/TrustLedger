@@ -219,3 +219,94 @@ def test_login_rate_limit(client):
     for _ in range(10):
         assert login(client, "nobody@demo.vn", "sai").status_code == 401
     assert login(client, "nobody@demo.vn", "sai").status_code == 429
+
+
+def _mk_biz(db, name, kinds):
+    """Tạo HKD 6 tháng dữ liệu; kinds: danh sách source_kind luân phiên cho doanh thu."""
+    b = Business(name=name, tax_code="0109999999", industry_group=2)
+    db.add(b); db.flush()
+    today = A.today_vn()
+    n = 0
+    for d in range(0, 180):
+        day = today - timedelta(days=d)
+        db.add(Transaction(business_id=b.id, date=day, amount=3_000_000 + (d % 7) * 137_000, direction="in",
+                           category="Doanh thu bán hàng", source_kind=kinds[d % len(kinds)], dedup_key=f"{name}-in-{d}"))
+        if d % 3 == 0:
+            db.add(Transaction(business_id=b.id, date=day, amount=4_100_000 + (d % 5) * 53_000, direction="out",
+                               category="Nhập hàng", source_kind=kinds[d % len(kinds)], dedup_key=f"{name}-out-{d}"))
+        n += 1
+    db.commit()
+    return b.id
+
+
+def test_evidence_bank_beats_photo(client):
+    with SessionLocal() as db:
+        bank_id = _mk_biz(db, "Bank Heavy", ["bank"] * 9 + ["photo"])
+        photo_id = _mk_biz(db, "Photo Heavy", ["photo"] * 9 + ["bank"])
+        pb, pp = A.passport(db, bank_id, lang="en"), A.passport(db, photo_id, lang="en")
+    assert pb["evidence"]["score"] > pp["evidence"]["score"] + 20
+    assert pb["score"] > pp["score"]
+    assert pb["suggested_limit"] >= pp["suggested_limit"]
+    assert ORDER_G.index(pb["grade"]) <= ORDER_G.index(pp["grade"])
+    tiers = {s["kind"]: s["tier"] for s in pb["evidence"]["sources"]}
+    assert tiers == {"bank": "B", "photo": "D"}
+    assert pp["evidence"]["score"] < 40 and pp["suggested_limit"] == 0 and "Insufficient evidence" in pp["reasons"][0]
+    assert "photos" in pp["evidence"]["sources"][0]["rationale"]
+
+
+ORDER_G = "ABCDE"
+
+
+def test_passport_contract_and_lang(client):
+    hkd = H(client, "cafe@demo.vn")
+    vi = client.get(f"{P}/passport", headers=hkd).json()
+    en = client.get(f"{P}/passport?lang=en", headers=hkd).json()
+    for p in (vi, en):
+        for k in ("business", "score", "grade", "revenue_12m", "avg_monthly_net", "reasons", "suggested_limit",
+                  "evidence", "metrics", "pillars", "monthly", "document", "methodology_version"):
+            assert k in p
+        assert len(p["monthly"]) == 12 and set(p["monthly"][0]) >= {"month", "income", "expense", "net"}
+        d = p["document"]
+        assert d["id"].startswith("TL-") and d["issued_at"].endswith("Z") and len(d["sha256"]) == 64
+        assert d["verify_url"].endswith(f"/verify/{d['id']}") and d["verify_url"].startswith("http")
+        e = p["evidence"]
+        assert 0 <= e["score"] <= 100 and e["grade"] in "ABCDE" and e["sources"]
+        assert {"kind", "label", "tier", "weight", "tx_count", "amount_share_pct", "rationale"} <= set(e["sources"][0])
+        assert {"months_of_data", "dscr_at_limit", "cash_buffer_days", "max_monthly_drawdown"} <= set(p["metrics"])
+        assert {"key", "name", "score", "max", "weight_pct", "reason"} <= set(p["pillars"][0])
+    assert vi["pillars"][0]["name"] != en["pillars"][0]["name"]
+    assert any(s["label"].startswith("Sao kê") for s in vi["evidence"]["sources"])
+    assert any(s["label"].startswith("Bank statement") for s in en["evidence"]["sources"])
+    # nội dung không đổi -> dùng lại tài liệu
+    assert client.get(f"{P}/passport", headers=hkd).json()["document"]["id"] == vi["document"]["id"]
+    assert client.get(f"{P}/passport?lang=fr", headers=hkd).status_code == 422
+
+
+def test_passport_pdf_and_verify(client):
+    hkd = H(client, "cafe@demo.vn")
+    for lang in ("vi", "en"):
+        r = client.get(f"{P}/passport/pdf?lang={lang}", headers=hkd)
+        assert r.status_code == 200 and r.headers["content-type"] == "application/pdf"
+        assert r.content[:4] == b"%PDF" and "attachment" in r.headers["content-disposition"]
+    doc = client.get(f"{P}/passport", headers=hkd).json()["document"]
+    v = client.get(f"{P}/verify/{doc['id']}").json()
+    assert v["valid"] is True and v["sha256"] == doc["sha256"] and v["revoked"] is False and v["grade"]
+    assert "***" in v["business_name_masked"] and set(v) == {"valid", "id", "business_name_masked", "issued_at", "valid_until", "sha256", "grade", "revoked"}
+    u = client.get(f"{P}/verify/TL-2026-DEADBEEF").json()
+    assert u["valid"] is False
+    assert client.get(f"{P}/passport/pdf").status_code == 401
+    with SessionLocal() as db:
+        assert db.query(AuditLog).filter_by(action="passport.pdf").count() >= 2
+
+
+def test_bank_pdf_scope(client):
+    hkd = H(client, "thoitrang@demo.vn")
+    bank = H(client, "canbo@nganhangxanh.vn")
+    bid = biz_id("thoitrang@demo.vn")
+    assert client.post(f"{P}/consents", json={"bank_id": 1, "scopes": ["monthly"], "days": 10}, headers=hkd).status_code == 200
+    assert client.get(f"{P}/bank/profiles/{bid}/pdf", headers=bank).status_code == 403
+    assert client.post(f"{P}/consents", json={"bank_id": 1, "scopes": ["passport"], "days": 10}, headers=hkd).status_code == 200
+    r = client.get(f"{P}/bank/profiles/{bid}/pdf?lang=en", headers=bank)
+    assert r.status_code == 200 and r.content[:4] == b"%PDF"
+    p = client.get(f"{P}/bank/profiles/{bid}?lang=en", headers=bank).json()["passport"]
+    assert p["document"]["id"].startswith("TL-") and p["evidence"]["sources"][0]["label"]

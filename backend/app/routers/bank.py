@@ -1,10 +1,11 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Request
 from sqlalchemy.orm import Session, joinedload
 from ..db import get_db
 from ..models import Consent, Business, User, AuditLog, Bank, now_utc, iso_z
 from ..security import current_bank
 from ..services import analytics as A
-from .hkd import consent_out, StressIn, SCOPE_VI
+from .hkd import consent_out, StressIn, SCOPE_VI, LANG_Q, pdf_response
+from ..services import passport as PS
 
 router = APIRouter()
 
@@ -48,7 +49,7 @@ def profiles(u: User = Depends(current_bank), db: Session = Depends(get_db)):
 
 
 @router.get("/bank/profiles/{bid}")
-def profile(bid: int, u: User = Depends(current_bank), db: Session = Depends(get_db)):
+def profile(bid: int, request: Request, lang: str = LANG_Q, u: User = Depends(current_bank), db: Session = Depends(get_db)):
     c = active_consent(db, u, bid)
     sc = c.scopes
     db.add(AuditLog(actor_user_id=u.id, business_id=bid, action="bank.view_profile",
@@ -57,7 +58,7 @@ def profile(bid: int, u: User = Depends(current_bank), db: Session = Depends(get
     out = {"consent": consent_out(c)}
     ctx = A.ctx(db, bid)
     if "passport" in sc:
-        out["passport"] = A.passport(db, bid, ctx)
+        out["passport"] = PS.issue(db, bid, A.passport(db, bid, ctx, lang), request, u.id)
     if "monthly" in sc:
         out["monthly"] = A.monthly_rows(*ctx)
     if "health" in sc:
@@ -74,3 +75,13 @@ def bank_stress(bid: int, body: StressIn, u: User = Depends(current_bank), db: S
                     detail=f"{bank_name(db, u)} thử khoản vay " + f"{round(body.loan_amount):,}".replace(",", ".") + " đ"))
     db.commit()
     return A.stress(db, bid, body.loan_amount, body.months, body.rate_pct)
+
+
+@router.get("/bank/profiles/{bid}/pdf")
+def bank_pdf(bid: int, request: Request, lang: str = LANG_Q, u: User = Depends(current_bank), db: Session = Depends(get_db)):
+    from ..services import pdf as PDF
+    c = active_consent(db, u, bid)
+    if "passport" not in c.scopes:
+        raise HTTPException(403, "Doanh nghiệp không chia sẻ phạm vi này")
+    p = PS.issue(db, bid, A.passport(db, bid, lang=lang), request, u.id, action="bank.passport_pdf")
+    return pdf_response(PDF.render(p, lang, consent_out(c)), p["document"]["id"], lang)

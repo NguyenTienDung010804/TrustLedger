@@ -1,12 +1,14 @@
+import { useT } from '../i18n'
 import { Card, Grade } from './ui'
 import { Gauge } from './Gauge'
 
 export interface H { score: number; grade: string; pillars: { key: string; name: string; score: number; max: number; reason: string }[] }
 
 export function HealthView({ d }: { d: H }) {
+  const t = useT()
   return (
     <div className="grid md:grid-cols-3 gap-4">
-      <Card className="text-center"><Gauge score={d.score} label="Sức khỏe tài chính" /><div className="mt-2 flex items-center justify-center gap-2"><span className="text-sm text-muted">Xếp hạng</span><Grade g={d.grade} /></div></Card>
+      <Card className="text-center"><Gauge score={d.score} label={t.health.gauge} /><div className="mt-2 flex items-center justify-center gap-2"><span className="text-sm text-muted">{t.health.rank}</span><Grade g={d.grade} /></div></Card>
       <Card className="md:col-span-2 space-y-4">
         {d.pillars.map(p => (
           <div key={p.key}>

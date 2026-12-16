@@ -1,17 +1,24 @@
-import { Printer } from 'lucide-react'
-import { Card, PageTitle, Page, useFetch, Skeleton } from '../components/ui'
-import { PassportCard, Stress, type P } from '../components/PassportCard'
+import { PageTitle, Page, useFetch, Skeleton } from '../components/ui'
+import { PassportView, type P } from '../components/PassportView'
+import { useI18n } from '../i18n'
+
+const Skel = () => (
+  <div className="space-y-4" aria-hidden>
+    <Skeleton className="h-72 !rounded-3xl" />
+    <div className="flex gap-2"><Skeleton className="h-10 w-44" /><Skeleton className="h-10 w-44" /></div>
+    <Skeleton className="h-48" /><Skeleton className="h-64" />
+  </div>
+)
 
 export default function Passport() {
-  const f = useFetch<P>('/passport')
+  const { t, lang } = useI18n()
+  const f = useFetch<P>(`/passport?lang=${lang}`)
   return (
     <>
-      <PageTitle title="Hộ chiếu tín dụng" sub="Ngân hàng chỉ xem được khi bạn cấp quyền" right={<button className="btn btn-ghost no-print" onClick={() => window.print()}><Printer size={16} />In</button>} />
-      <Page f={f} skel={<Skeleton className="h-64" />}>{p => (
-        <div className="space-y-4">
-          <PassportCard p={p} />
-          <Card><h2 className="text-base font-semibold mb-2">Lý do xếp hạng</h2><ul className="list-disc pl-5 text-sm space-y-1 text-slate-700">{p.reasons.map((r, i) => <li key={i}>{r}</li>)}</ul></Card>
-          <Stress path="/passport/stress" />
+      <PageTitle title={t.passport.title} sub={t.passport.sub} />
+      <Page f={f} skel={<Skel />}>{p => (
+        <div className={`transition-opacity duration-200 ${f.loading ? 'opacity-70' : ''}`}>
+          <PassportView p={p} pdfPath="/passport/pdf" stressPath="/passport/stress" />
         </div>
       )}</Page>
     </>

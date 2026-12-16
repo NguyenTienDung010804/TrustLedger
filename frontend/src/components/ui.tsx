@@ -1,7 +1,9 @@
 import { Component, createContext, useCallback, useContext, useEffect, useRef, useState, type ButtonHTMLAttributes, type ErrorInfo, type ReactNode } from 'react'
-import { AlertTriangle, CheckCircle2, Lock, RefreshCw, X } from 'lucide-react'
+import { AlertTriangle, CheckCircle2, Info, Lock, RefreshCw, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { api, ApiError } from '../api'
+import { api, ApiError, num1 } from '../api'
+import { useT } from '../i18n'
+import { getDict } from '../i18n/store'
 
 export const Skeleton = ({ className = 'h-24' }: { className?: string }) => <div className={`skeleton ${className}`} aria-hidden />
 
@@ -63,7 +65,7 @@ export const PageTitle = ({ title, sub, right }: { title: string; sub?: string; 
 }
 
 export const RouteSkeleton = () => (
-  <div className="space-y-4" aria-busy="true" aria-label="Đang tải">
+  <div className="space-y-4" aria-busy="true" aria-label={getDict()?.common.loading}>
     <Skeleton className="h-9 w-56" />
     <Skeleton className="h-32" />
     <Skeleton className="h-64" />
@@ -73,16 +75,16 @@ export const RouteSkeleton = () => (
 export const ErrorBox = ({ error, onRetry }: { error: ApiError; onRetry?: () => void }) => (
   <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-700 flex items-center gap-3">
     <AlertTriangle size={18} /> <span className="flex-1">{error.message}</span>
-    {onRetry && <button className="btn btn-ghost !py-1" onClick={onRetry}>Thử lại</button>}
+    {onRetry && <button className="btn btn-ghost !py-1" onClick={onRetry}>{getDict().common.retry}</button>}
   </div>
 )
 
 export const Locked = ({ msg }: { msg: string }) => (
-  <Card className="text-center py-12"><Lock className="mx-auto text-slate-400 mb-3" size={40} /><p className="font-semibold text-slate-700">Hồ sơ đã khóa</p><p className="text-sm text-muted mt-1">{msg}</p></Card>
+  <Card className="text-center py-12"><Lock className="mx-auto text-slate-400 mb-3" size={40} /><p className="font-semibold text-slate-700">{getDict().common.locked}</p><p className="text-sm text-muted mt-1">{msg}</p></Card>
 )
 
 const gradeColor: Record<string, string> = { A: 'bg-emerald-600', B: 'bg-lime-600', C: 'bg-amber-600', D: 'bg-orange-600', E: 'bg-red-600' }
-export const Grade = ({ g, size = 'h-10 w-10 text-lg' }: { g?: string; size?: string }) => <span aria-label={`Hạng ${g ?? '-'}`} className={`inline-flex items-center justify-center rounded-xl text-white font-bold ${size} ${gradeColor[g ?? ''] ?? 'bg-slate-500'}`}>{g ?? '-'}</span>
+export const Grade = ({ g, size = 'h-10 w-10 text-lg' }: { g?: string; size?: string }) => <span aria-label={getDict().common.grade(g ?? '-')} className={`inline-flex items-center justify-center rounded-xl text-white font-bold ${size} ${gradeColor[g ?? ''] ?? 'bg-slate-500'}`}>{g ?? '-'}</span>
 
 export function Page<T>({ f, children, skel }: { f: ReturnType<typeof useFetch<T>>; children: (d: T) => ReactNode; skel?: ReactNode }) {
   if (f.error && !f.data) return <ErrorBox error={f.error} onRetry={f.reload} />
@@ -108,7 +110,7 @@ export function Stat({ label, value, sub, icon, tone = 'primary', delta }: { lab
       </div>
       <p className="mt-2 text-lg md:text-xl font-semibold tabular-nums text-slate-900 truncate">{value}</p>
       <div className="mt-1 flex items-center gap-2 text-xs text-muted min-h-4">
-        {delta != null && isFinite(delta) && <Badge tone={delta >= 0 ? 'success' : 'danger'}>{delta >= 0 ? '▲' : '▼'} {Math.abs(delta).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}%</Badge>}
+        {delta != null && isFinite(delta) && <Badge tone={delta >= 0 ? 'success' : 'danger'}>{delta >= 0 ? '▲' : '▼'} {num1(Math.abs(delta))}%</Badge>}
         {sub}
       </div>
     </div>
@@ -148,6 +150,7 @@ type ToastT = { id: number; ok: boolean; text: string }
 const ToastCtx = createContext<(text: string, ok?: boolean) => void>(() => {})
 export const useToast = () => useContext(ToastCtx)
 export function ToastProvider({ children }: { children: ReactNode }) {
+  const t = useT()
   const [items, setItems] = useState<ToastT[]>([])
   const push = useCallback((text: string, ok = true) => {
     const id = Date.now() + Math.random()
@@ -158,11 +161,11 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastCtx.Provider value={push}>
       {children}
       <div aria-live="polite" className="fixed z-50 left-1/2 -translate-x-1/2 bottom-24 md:bottom-6 flex flex-col gap-2 w-[min(92vw,420px)] pointer-events-none">
-        {items.map(t => (
-          <div key={t.id} role={t.ok ? 'status' : 'alert'} className="toast pointer-events-auto flex items-start gap-2 rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-xl">
-            {t.ok ? <CheckCircle2 size={18} className="text-emerald-400 shrink-0" /> : <AlertTriangle size={18} className="text-amber-400 shrink-0" />}
-            <span className="flex-1">{t.text}</span>
-            <button aria-label="Đóng" onClick={() => setItems(s => s.filter(x => x.id !== t.id))}><X size={16} /></button>
+        {items.map(it => (
+          <div key={it.id} role={it.ok ? 'status' : 'alert'} className="toast pointer-events-auto flex items-start gap-2 rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-xl">
+            {it.ok ? <CheckCircle2 size={18} className="text-emerald-400 shrink-0" /> : <AlertTriangle size={18} className="text-amber-400 shrink-0" />}
+            <span className="flex-1">{it.text}</span>
+            <button aria-label={t.common.close} className="rounded p-0.5 hover:bg-white/10" onClick={() => setItems(s => s.filter(x => x.id !== it.id))}><X size={16} /></button>
           </div>
         ))}
       </div>
@@ -185,10 +188,30 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { err: Err
       <div className="min-h-[50vh] grid place-items-center p-6">
         <div className="card p-6 text-center max-w-sm">
           <AlertTriangle className="mx-auto text-amber-600 mb-2" size={32} />
-          <p className="font-semibold">Có lỗi xảy ra</p><p className="text-sm text-muted mt-1">Vui lòng tải lại trang.</p>
-          <button className="btn btn-primary mt-4" onClick={() => { sessionStorage.removeItem('tl_chunk_reload'); location.reload() }}><RefreshCw size={16} />Tải lại</button>
+          <p className="font-semibold">{getDict()?.common.error ?? 'Error'}</p><p className="text-sm text-muted mt-1">{getDict()?.common.reloadHint}</p>
+          <button className="btn btn-primary mt-4" onClick={() => { sessionStorage.removeItem('tl_chunk_reload'); location.reload() }}><RefreshCw size={16} />{getDict()?.common.reload ?? 'Reload'}</button>
         </div>
       </div>
     )
   }
 }
+
+/* ---------- info tooltip (hover + keyboard focus + tap) ---------- */
+export function Hint({ text, label }: { text: string; label: string }) {
+  const [open, setOpen] = useState(false)
+  const id = useRef(`h${Math.random().toString(36).slice(2, 8)}`).current
+  return (
+    <span className="relative inline-flex group" onMouseLeave={() => setOpen(false)}>
+      <button type="button" aria-label={label} aria-describedby={id} onClick={() => setOpen(o => !o)} onBlur={() => setOpen(false)}
+        className="text-slate-400 hover:text-primary rounded-full p-0.5 -m-0.5"><Info size={14} /></button>
+      <span role="tooltip" id={id}
+        className={`absolute z-30 bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 max-w-[70vw] rounded-xl bg-slate-900 text-white text-xs font-normal normal-case tracking-normal leading-relaxed px-3 py-2 shadow-xl transition-opacity duration-150 pointer-events-none ${open ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'}`}>{text}</span>
+    </span>
+  )
+}
+
+const tierCls: Record<string, string> = {
+  A: 'bg-emerald-600 text-white', B: 'bg-sky-600 text-white', C: 'bg-amber-500 text-white', D: 'bg-slate-400 text-white',
+}
+export const TierChip = ({ tier, title }: { tier?: string; title?: string }) =>
+  <span title={title} className={`inline-grid place-items-center h-6 min-w-6 px-1.5 rounded-md text-xs font-bold ${tierCls[(tier ?? '').charAt(0)] ?? 'bg-slate-300 text-white'}`}>{tier ?? '?'}</span>
