@@ -9,11 +9,10 @@ export function initialLang(): Lang {
     const s = localStorage.getItem(KEY)
     if (s === 'vi' || s === 'en') return s
   } catch { /* ignore */ }
-  const n = (typeof navigator !== 'undefined' ? navigator.language : 'vi') || 'vi'
-  return n.toLowerCase().startsWith('vi') ? 'vi' : 'en'
+  return 'en'
 }
 
-let cur: Lang = 'vi'
+let cur: Lang = 'en'
 let dict: Dict | null = null
 export const getLang = () => cur
 export const getDict = () => dict as Dict

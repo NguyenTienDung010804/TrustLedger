@@ -160,9 +160,9 @@ def build(db, bid, c, lang="vi") -> dict:
         if A.is_revenue(r):
             if k in tier_m:
                 tier_m[k][tier_of(r)[0]] += r.amount
-            cust[r.counterparty or "—"] += r.amount
+            cust[r.counterparty or "-"] += r.amount
         elif r.direction == "out":
-            supp[r.counterparty or "—"] += r.amount
+            supp[r.counterparty or "-"] += r.amount
     exp_tot = exp12 or 1
 
     def top(d, tot):

@@ -54,7 +54,7 @@ L = {
             "Tính liên tục T = 0,5·(số tháng có dữ liệu A/B ÷ 12) + 0,5·độ mới (1 nếu ≤35 ngày, giảm tuyến tính về 0 tại 120 ngày).",
             "E = round(100·(0,35R + 0,25·min(1,C/0,8) + 0,20X + 0,10T)/0,90) − P (P ≤ 20: số tròn, làm đẹp số liệu cuối tháng, trùng lặp).",
             "F: điểm tài chính 5 trụ cột (quy mô, ổn định, biên lợi nhuận, minh bạch, tăng trưởng) trên sổ có trọng số, doanh thu tính theo 0,5 + 0,5·w.",
-            "S = 0,7F + 0,3E. Hạng: A ≥ 80, B 65–79, C 50–64, D 35–49, E < 35. Giới hạn: E < 40 => tối đa D, hạn mức 0; E 40–59 => tối đa C; E 60–79 => tối đa B; < 3 tháng dữ liệu hoặc không có dữ liệu A/B => tối đa C.",
+            "S = 0,7F + 0,3E. Hạng: A ≥ 80, B 65-79, C 50-64, D 35-49, E < 35. Giới hạn: E < 40 => tối đa D, hạn mức 0; E 40-59 => tối đa C; E 60-79 => tối đa B; < 3 tháng dữ liệu hoặc không có dữ liệu A/B => tối đa C.",
             "Hạn mức L = làm tròn xuống triệu(min(2·Rv, L_DSCR) × H × hệ số hạng), tối đa 1 tỷ đồng. Rv, NCF: trung vị 6 tháng; Pmax = NCF/1,25 − nợ hiện có; L_DSCR = Pmax·(1−(1+r/12)^−n)/(r/12); H: 1,0/0,8/0,5/0 theo E; hệ số hạng A 1,0, B 0,85, C 0,6, D 0,3, E 0.",
         ],
     },
@@ -99,7 +99,7 @@ L = {
             "Continuity T = 0.5·(months with A/B data ÷ 12) + 0.5·freshness (1 if ≤35 days old, linear to 0 at 120 days).",
             "E = round(100·(0.35R + 0.25·min(1,C/0.8) + 0.20X + 0.10T)/0.90) − P (P ≤ 20: round numbers, month-end window dressing, duplicates).",
             "F: five-pillar financial score (scale, stability, margin, transparency, growth) on the weighted ledger, revenue counted at 0.5 + 0.5·w.",
-            "S = 0.7F + 0.3E. Grades: A ≥ 80, B 65–79, C 50–64, D 35–49, E < 35. Caps: E < 40 => max D, limit 0; E 40–59 => max C; E 60–79 => max B; < 3 months of data or no A/B data => max C.",
+            "S = 0.7F + 0.3E. Grades: A ≥ 80, B 65-79, C 50-64, D 35-49, E < 35. Caps: E < 40 => max D, limit 0; E 40-59 => max C; E 60-79 => max B; < 3 months of data or no A/B data => max C.",
             "Limit L = floor to 1M(min(2·Rv, L_DSCR) × H × grade factor), capped at VND 1 billion. Rv, NCF: 6-month medians; Pmax = NCF/1.25 − existing debt service; L_DSCR = Pmax·(1−(1+r/12)^−n)/(r/12); H: 1.0/0.8/0.5/0 by E; grade factor A 1.0, B 0.85, C 0.6, D 0.3, E 0.",
         ],
     },
@@ -111,7 +111,7 @@ SCOPE = {"vi": {"passport": "hộ chiếu tín dụng", "monthly": "thu chi theo
 
 def _d(iso, lang):
     if not iso:
-        return "—"
+        return "-"
     y, m, d = iso[:10].split("-")
     return f"{d}/{m}/{y}" if lang == "vi" else f"{y}-{m}-{d}"
 
@@ -126,7 +126,7 @@ def render(p: dict, lang: str = "vi", consent: dict | None = None) -> bytes:
     cur = l["vnd"]
 
     def vnd(v):
-        return f"{money(v, lang)} {cur}" if v is not None else "—"
+        return f"{money(v, lang)} {cur}" if v is not None else "-"
 
     class PDF(FPDF):
         def footer(self):
@@ -290,7 +290,7 @@ def render(p: dict, lang: str = "vi", consent: dict | None = None) -> bytes:
     d = lc.get("dscr")
     pdf.set_text_color(*((185, 28, 28) if d is not None and d < 1.25 else NAVY))
     pdf.set_font("bv", "B", 12)
-    pdf.cell(bw - 6, 7, num(d, lang, 2) if d is not None else "—")
+    pdf.cell(bw - 6, 7, num(d, lang, 2) if d is not None else "-")
     pdf.set_y(y0 + 32)
     pdf.set_text_color(*GREY)
     pdf.set_font("bv", "", 7)
@@ -310,13 +310,13 @@ def render(p: dict, lang: str = "vi", consent: dict | None = None) -> bytes:
     # ---------- 3. Metrics ----------
     m = p["metrics"]
     section(l["s_metrics"])
-    pct = lambda v: f"{num(v, lang, 1)}%" if v is not None else "—"
+    pct = lambda v: f"{num(v, lang, 1)}%" if v is not None else "-"
     kv_grid([(l["rev"], vnd(m["revenue_12m"])), (l["rev_w"], vnd(m.get("revenue_12m_weighted"))),
              (l["med_rev"], vnd(m.get("median_monthly_revenue"))), (l["exp"], vnd(m["expense_12m"])),
              (l["net"], vnd(m["net_12m"])), (l["avg_net"], vnd(m["avg_monthly_net"])),
              (l["margin"], pct(m["margin_pct"])), (l["growth"], pct(m["growth_3m_pct"])),
              (l["cv"], pct(m["revenue_cv_pct"])), (l["anom"], pct(m["anomaly_pct"])),
-             (l["dd"], vnd(m["max_monthly_drawdown"])), (l["buffer"], m["cash_buffer_days"] if m["cash_buffer_days"] is not None else "—"),
+             (l["dd"], vnd(m["max_monthly_drawdown"])), (l["buffer"], m["cash_buffer_days"] if m["cash_buffer_days"] is not None else "-"),
              (l["months"], m["months_of_data"]), (l["last"], _d(m.get("last_data_date"), lang))])
 
     # ---------- 4. Evidence mix ----------
@@ -350,7 +350,7 @@ def render(p: dict, lang: str = "vi", consent: dict | None = None) -> bytes:
             pdf.ln(5)
     pdf.ln(1)
     rec = ev.get("reconciled_ratio")
-    kv_grid([(l["coverage"], pct(ev["coverage_pct"])), (l["recon"], pct(rec * 100) if rec is not None else "—")])
+    kv_grid([(l["coverage"], pct(ev["coverage_pct"])), (l["recon"], pct(rec * 100) if rec is not None else "-")])
 
     # ---------- 5. Flags ----------
     section(l["s_flags"])
@@ -486,14 +486,14 @@ def render(p: dict, lang: str = "vi", consent: dict | None = None) -> bytes:
 
     au = p.get("audit", {})
     section(l["s_audit"])
-    kv_grid([(l["tx_count"], au.get("ledger_tx_count", "—")), (l["edits"], au.get("category_edits", 0))], lw=40)
+    kv_grid([(l["tx_count"], au.get("ledger_tx_count", "-")), (l["edits"], au.get("category_edits", 0))], lw=40)
     pdf.set_font("bv", "", 6.8)
     pdf.set_text_color(60, 60, 60)
     pdf.multi_cell(W, 3.8, f"{l['ledger_head']}: {au.get('ledger_hash_head', '')}", new_x="LMARGIN", new_y="NEXT")
     if au.get("imports"):
         pdf.cell(0, 4.5, l["imports"] + ":", new_x="LMARGIN", new_y="NEXT")
         for im in au["imports"]:
-            pdf.multi_cell(W, 3.6, f"• {im['at']} — {im['detail']}", new_x="LMARGIN", new_y="NEXT")
+            pdf.multi_cell(W, 3.6, f"• {im['at']}, {im['detail']}", new_x="LMARGIN", new_y="NEXT")
 
     section(l["s_legal"])
     pdf.set_font("bv", "", 7.2)

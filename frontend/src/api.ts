@@ -52,9 +52,9 @@ const F = (): Fmt => {
 export const num = (n: number | undefined | null) => F().nf.format(Math.round(n ?? 0))
 export const num1 = (n: number | undefined | null, digits = 1) => (n ?? 0).toLocaleString(localeOf(), { maximumFractionDigits: digits })
 export const num2 = (n: number | undefined | null) => (n ?? 0).toLocaleString(localeOf(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-export const pct = (n: number | undefined | null, digits = 1) => n == null || !isFinite(n) ? '—' : num1(n, digits) + '%'
+export const pct = (n: number | undefined | null, digits = 1) => n == null || !isFinite(n) ? '-' : num1(n, digits) + '%'
 export const vnd = (n: number | undefined | null) => num(n) + ' ₫'
-/** Compact: vi 1,5 tr · 2,3 tỷ · 850 N — en 1.5M · 2.3B · 850K */
+/** Compact: vi 1,5 tr · 2,3 tỷ · 850 N, en 1.5M · 2.3B · 850K */
 export const short = (n: number | undefined | null) => {
   const v = n ?? 0, a = Math.abs(v), { nf, nf1 } = F(), en = getLang() === 'en'
   if (a >= 1e9) return nf1.format(v / 1e9) + (en ? 'B' : ' tỷ')

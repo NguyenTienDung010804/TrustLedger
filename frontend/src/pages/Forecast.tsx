@@ -20,7 +20,7 @@ function Tip({ active, payload, label }: { active?: boolean; payload?: { payload
       <p className="font-semibold">{fdateLong(String(label))}</p>
       {p.actual != null && row('#1E3A8A', tf.actual, vnd(p.actual))}
       {p.forecast != null && row('#2563EB', tf.forecast, vnd(p.forecast))}
-      {p.low != null && p.high != null && row('#67E8F9', tf.bandShort, `${short(p.low)} – ${short(p.high)}`)}
+      {p.low != null && p.high != null && row('#67E8F9', tf.bandShort, `${short(p.low)} - ${short(p.high)}`)}
     </div>
   )
 }

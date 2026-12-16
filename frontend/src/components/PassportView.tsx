@@ -49,8 +49,8 @@ function Hero({ p }: { p: P }) {
         <div className="flex justify-between items-start gap-4">
           <div className="min-w-0">
             <p className="text-[11px] tracking-[.14em] font-semibold opacity-85">{tp.eyebrow}</p>
-            <h2 className="text-xl md:text-2xl font-semibold mt-1 break-words">{p.business?.name ?? '—'}</h2>
-            <p className="text-xs opacity-85 mt-0.5">{tp.taxCode} {p.business?.tax_code ?? '—'}{p.business?.industry ? ` · ${p.business.industry}` : ''}</p>
+            <h2 className="text-xl md:text-2xl font-semibold mt-1 break-words">{p.business?.name ?? '-'}</h2>
+            <p className="text-xs opacity-85 mt-0.5">{tp.taxCode} {p.business?.tax_code ?? '-'}{p.business?.industry ? ` · ${p.business.industry}` : ''}</p>
             <div className="flex flex-wrap gap-1.5 mt-3">
               {doc?.valid_until && <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${exp ? 'bg-rose-500/90' : 'bg-emerald-500/90'}`}>{exp ? <ShieldAlert size={12} /> : <BadgeCheck size={12} />}{exp ? tp.expired : tp.valid}</span>}
               {doc?.sha256 && <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/20"><Fingerprint size={12} />{tp.verifiable} · SHA-256</span>}
@@ -64,11 +64,11 @@ function Hero({ p }: { p: P }) {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
           <div className="rounded-2xl bg-white/12 ring-1 ring-white/15 p-3">
             <p className="text-[11px] opacity-80">{tp.score}</p>
-            <p className="text-3xl font-bold tabular-nums leading-tight">{p.score == null ? '—' : Math.round(p.score)}<span className="text-sm font-medium opacity-70">/100</span></p>
+            <p className="text-3xl font-bold tabular-nums leading-tight">{p.score == null ? '-' : Math.round(p.score)}<span className="text-sm font-medium opacity-70">/100</span></p>
           </div>
           <div className="rounded-2xl bg-white/12 ring-1 ring-white/15 p-3">
             <p className="text-[11px] opacity-80">{tp.evidenceGrade}</p>
-            <p className="text-3xl font-bold tabular-nums leading-tight">{ev?.score == null ? '—' : Math.round(ev.score)}<span className="text-sm font-medium opacity-70">/100</span></p>
+            <p className="text-3xl font-bold tabular-nums leading-tight">{ev?.score == null ? '-' : Math.round(ev.score)}<span className="text-sm font-medium opacity-70">/100</span></p>
             {lk && <p className="text-[11px] font-semibold opacity-90">{ev?.grade ? `${ev.grade} · ` : ''}{tp.levels[lk]}</p>}
           </div>
           <div className="col-span-2 rounded-2xl bg-white p-3 text-deep shadow-sm">
@@ -79,9 +79,9 @@ function Hero({ p }: { p: P }) {
         </div>
 
         <dl className="mt-4 grid grid-cols-2 md:grid-cols-4 gap-x-4 gap-y-2 text-xs border-t border-white/20 pt-4">
-          <div><dt className="opacity-75">{tp.docId}</dt><dd className="font-mono font-semibold break-all">{doc?.id ?? '—'}</dd></div>
-          <div><dt className="opacity-75">{tp.issued}</dt><dd className="font-semibold tabular-nums">{doc?.issued_at ? fdatetime(doc.issued_at) : '—'}</dd></div>
-          <div><dt className="opacity-75">{tp.validUntil}</dt><dd className="font-semibold tabular-nums">{doc?.valid_until ? fdate(doc.valid_until) : '—'}</dd></div>
+          <div><dt className="opacity-75">{tp.docId}</dt><dd className="font-mono font-semibold break-all">{doc?.id ?? '-'}</dd></div>
+          <div><dt className="opacity-75">{tp.issued}</dt><dd className="font-semibold tabular-nums">{doc?.issued_at ? fdatetime(doc.issued_at) : '-'}</dd></div>
+          <div><dt className="opacity-75">{tp.validUntil}</dt><dd className="font-semibold tabular-nums">{doc?.valid_until ? fdate(doc.valid_until) : '-'}</dd></div>
           <div><dt className="opacity-75">{tp.rev12}</dt><dd className="font-semibold tabular-nums">{vnd(p.metrics?.revenue_12m ?? p.revenue_12m)}</dd></div>
         </dl>
       </div>
@@ -119,7 +119,7 @@ const ORDER: (keyof Metrics)[] = ['revenue_12m', 'avg_monthly_revenue', 'avg_mon
 function MetricsGrid({ m }: { m: Metrics }) {
   const t = useT(), tp = t.passport
   const fmt = (k: keyof Metrics, v: number | null | undefined): { text: string; tone?: string } => {
-    if (v == null || !isFinite(v)) return { text: '—' }
+    if (v == null || !isFinite(v)) return { text: '-' }
     if (MONEY.includes(k)) return { text: vnd(v), tone: v < 0 ? 'text-rose-700' : undefined }
     if (k === 'months_of_data') return { text: `${num(v)}/12`, tone: v < 3 ? 'text-amber-700' : undefined }
     if (k === 'cash_buffer_days') return { text: t.common.days(Math.round(v)) }
@@ -217,7 +217,7 @@ function EvidenceSection({ ev }: { ev: Evidence }) {
               <circle cx="18" cy="18" r="15.9" fill="none" stroke="url(#evg)" strokeWidth="3.2" strokeLinecap="round" strokeDasharray={`${Math.max(0, Math.min(100, ev.score ?? 0))} 100`} className="gauge-arc" />
               <defs><linearGradient id="evg"><stop offset="0" stopColor="#06B6D4" /><stop offset="1" stopColor="#1E3A8A" /></linearGradient></defs>
             </svg>
-            <span className="absolute inset-0 grid place-items-center text-xl font-bold text-deep tabular-nums">{ev.score == null ? '—' : Math.round(ev.score)}</span>
+            <span className="absolute inset-0 grid place-items-center text-xl font-bold text-deep tabular-nums">{ev.score == null ? '-' : Math.round(ev.score)}</span>
           </div>
           <div className="min-w-0">
             <p className="text-xs text-muted">{tp.evScore}</p>
@@ -256,7 +256,7 @@ function EvidenceSection({ ev }: { ev: Evidence }) {
                 <tr key={`${s.kind}-${i}`} className="border-b border-slate-100 align-top">
                   <td className="py-2.5 pr-2"><TierChip tier={s.tier} title={tp.tiers[(s.tier ?? '').charAt(0)]?.[0]} /></td>
                   <td className="py-2.5 pr-2 font-medium">{s.label ?? s.kind}</td>
-                  <td className="py-2.5 pr-3 text-right tabular-nums">{s.weight == null ? '—' : num2(s.weight)}</td>
+                  <td className="py-2.5 pr-3 text-right tabular-nums">{s.weight == null ? '-' : num2(s.weight)}</td>
                   <td className="py-2.5 pr-3 text-right tabular-nums">{num(s.tx_count)}</td>
                   <td className="py-2.5 pr-3"><div className="flex items-center gap-2"><div className="flex-1"><Bar v={s.amount_share_pct ?? 0} cls={tierBar[(s.tier ?? 'D').charAt(0)]} /></div><span className="tabular-nums text-xs w-10 text-right">{pct(s.amount_share_pct, 0)}</span></div></td>
                   <td className="py-2.5 text-xs text-slate-600 max-w-sm">{s.rationale}</td>
@@ -267,7 +267,7 @@ function EvidenceSection({ ev }: { ev: Evidence }) {
           <ul className="md:hidden space-y-2">
             {sources.map((s, i) => (
               <li key={`${s.kind}-${i}`} className="rounded-xl ring-1 ring-slate-200 p-3">
-                <div className="flex items-center gap-2"><TierChip tier={s.tier} /><span className="font-medium text-sm flex-1 min-w-0 truncate">{s.label ?? s.kind}</span><span className="text-xs text-muted tabular-nums">w {s.weight == null ? '—' : num2(s.weight)}</span></div>
+                <div className="flex items-center gap-2"><TierChip tier={s.tier} /><span className="font-medium text-sm flex-1 min-w-0 truncate">{s.label ?? s.kind}</span><span className="text-xs text-muted tabular-nums">w {s.weight == null ? '-' : num2(s.weight)}</span></div>
                 <div className="flex items-center gap-2 mt-2"><div className="flex-1"><Bar v={s.amount_share_pct ?? 0} cls={tierBar[(s.tier ?? 'D').charAt(0)]} /></div><span className="tabular-nums text-xs">{pct(s.amount_share_pct, 0)} · {num(s.tx_count)} {tp.txCount}</span></div>
                 {s.rationale && <p className="text-xs text-slate-600 mt-2">{s.rationale}</p>}
               </li>
@@ -277,7 +277,7 @@ function EvidenceSection({ ev }: { ev: Evidence }) {
       )}
 
       <details className="group mt-4 rounded-xl bg-slate-50 ring-1 ring-slate-100">
-        <summary className="cursor-pointer list-none flex items-center gap-2 p-3 text-sm font-medium"><ChevronDown size={16} className="transition-transform group-open:rotate-180" />{tp.tier} A–D</summary>
+        <summary className="cursor-pointer list-none flex items-center gap-2 p-3 text-sm font-medium"><ChevronDown size={16} className="transition-transform group-open:rotate-180" />{tp.tier} A-D</summary>
         <ul className="px-3 pb-3 space-y-2">
           {(['A', 'B', 'C', 'D'] as const).map(k => <li key={k} className="flex gap-2 text-xs"><TierChip tier={k} /><span><span className="font-semibold text-slate-800">{tp.tiers[k][0]}.</span> <span className="text-slate-600">{tp.tiers[k][1]}</span></span></li>)}
         </ul>

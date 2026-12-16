@@ -48,10 +48,10 @@ export default function Verify() {
               </div>
               <dl className="p-6 md:p-8 grid sm:grid-cols-2 gap-4 text-sm">
                 <div><dt className="label">{tv.id}</dt><dd className="font-mono font-semibold break-all mt-0.5">{d.id}</dd></div>
-                <div><dt className="label">{tv.business}</dt><dd className="font-semibold mt-0.5">{d.business_name_masked ?? '—'}</dd></div>
+                <div><dt className="label">{tv.business}</dt><dd className="font-semibold mt-0.5">{d.business_name_masked ?? '-'}</dd></div>
                 <div><dt className="label">{tv.grade}</dt><dd className="mt-1"><Grade g={d.grade} size="h-9 w-9 text-lg" /></dd></div>
-                <div><dt className="label">{tv.issued}</dt><dd className="mt-0.5 tabular-nums">{fdatetime(d.issued_at) || '—'}</dd></div>
-                <div><dt className="label">{tv.until}</dt><dd className="mt-0.5 tabular-nums">{fdate(d.valid_until) || '—'}</dd></div>
+                <div><dt className="label">{tv.issued}</dt><dd className="mt-0.5 tabular-nums">{fdatetime(d.issued_at) || '-'}</dd></div>
+                <div><dt className="label">{tv.until}</dt><dd className="mt-0.5 tabular-nums">{fdate(d.valid_until) || '-'}</dd></div>
                 {d.sha256 && <div className="sm:col-span-2">
                   <dt className="label flex items-center justify-between">{tv.hash}<button onClick={copy} className="inline-flex items-center gap-1 text-primary normal-case tracking-normal text-xs font-medium hover:underline"><Copy size={12} />{tv.copyHash}</button></dt>
                   <dd className="font-mono text-xs break-all bg-slate-50 rounded-lg p-2.5 ring-1 ring-slate-100 mt-1">{d.sha256}</dd>

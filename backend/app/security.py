@@ -23,7 +23,7 @@ def _load_secret() -> str:
         # Chưa đặt JWT_SECRET: dẫn xuất từ chuỗi kết nối CSDL (bí mật, không nằm trong repo) để không dùng khóa công khai
         print("[security] Cảnh báo: chưa đặt JWT_SECRET (>=32 ký tự); dùng khóa dẫn xuất.", flush=True)
         return hashlib.sha256(("trustledger-jwt|" + url).encode()).hexdigest()
-    # Không làm sập web: dùng khóa dẫn xuất tạm (kém an toàn) và cảnh báo — nên đặt JWT_SECRET thật
+    # Không làm sập web: dùng khóa dẫn xuất tạm (kém an toàn) và cảnh báo, nên đặt JWT_SECRET thật
     print("[security] CẢNH BÁO: thiếu JWT_SECRET và DATABASE_URL; dùng khóa tạm chỉ cho demo.", flush=True)
     return hashlib.sha256(("trustledger-demo|" + os.getenv("VERCEL_PROJECT_ID", "local")).encode()).hexdigest()
 

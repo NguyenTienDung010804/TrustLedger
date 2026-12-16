@@ -27,7 +27,7 @@ export default defineConfig({
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg', 'og.png', 'sample-transactions.csv'],
       manifest: {
         id: '/app',
-        name: 'TrustLedger – Sổ sách & hộ chiếu tín dụng',
+        name: 'TrustLedger | Credit passport',
         short_name: 'TrustLedger',
         description: 'Ghi sổ tự động, chấm điểm tín dụng từ dòng tiền thật và chia sẻ có thời hạn với ngân hàng.',
         lang: 'vi',
