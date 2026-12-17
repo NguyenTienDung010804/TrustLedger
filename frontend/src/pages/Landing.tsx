@@ -71,7 +71,7 @@ export default function Landing() {
           <nav aria-label={l.navHome} className="hidden md:flex gap-7 text-sm font-medium text-slate-600">
             <a href="#tinh-nang" className="hover:text-primary">{l.features}</a><a href="#cach-hoat-dong" className="hover:text-primary">{l.how}</a><a href="#bao-mat" className="hover:text-primary">{l.security}</a><Link to="/pricing" className="hover:text-primary">{t.pricing.nav}</Link><Link to="/investors" className="hover:text-primary">{p.investors}</Link>
           </nav>
-          <div className="flex items-center gap-1 sm:gap-2"><LangSwitch /><Link to="/login" className="btn !bg-transparent text-ink !px-3">{l.login}</Link><Link to="/register" className="btn btn-primary hidden sm:inline-flex">{l.start}</Link></div>
+          <div className="flex items-center gap-1 sm:gap-2"><LangSwitch /><Link to="/login" className="btn !bg-transparent text-ink !px-3 whitespace-nowrap">{l.login}</Link><Link to="/register" className="btn btn-primary max-sm:!hidden">{l.start}</Link></div>
         </div>
       </header>
 
