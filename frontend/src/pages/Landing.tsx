@@ -30,10 +30,10 @@ function ProductPreview() {
   const l = useT().landing
   return (
     <div className="relative mx-auto w-full max-w-md">
-      <div className="absolute -inset-6 bg-gradient-to-tr from-accent/30 via-primary/20 to-transparent blur-3xl rounded-full" aria-hidden />
-      <div className="relative rounded-3xl p-6 text-white bg-gradient-to-br from-deep via-primary to-accent shadow-2xl ring-1 ring-white/20">
+      <div className="absolute -inset-6 hidden rounded-full" aria-hidden />
+      <div className="relative rounded-3xl p-6 text-white bg-deep shadow-sm ring-1 ring-white/20">
         <div className="flex justify-between items-start">
-          <div><p className="text-[11px] tracking-wider opacity-80">{l.pvTitle}</p><p className="text-lg font-semibold mt-1">{l.pvBiz}</p><p className="text-xs opacity-80">{l.pvSub}</p></div>
+          <div><p className="text-xs tracking-wider opacity-80">{l.pvTitle}</p><p className="text-lg font-semibold mt-1">{l.pvBiz}</p><p className="text-xs opacity-80">{l.pvSub}</p></div>
           <span className="h-14 w-14 rounded-2xl bg-emerald-600 grid place-items-center text-3xl font-bold ring-2 ring-white/40">B</span>
         </div>
         <div className="mt-5 flex items-end justify-between gap-4">
@@ -63,29 +63,29 @@ export default function Landing() {
     return () => cancelAnimationFrame(r)
   }, [hash])
   return (
-    <div className="min-h-screen bg-white text-slate-900">
+    <div className="min-h-[100dvh] bg-white text-slate-900">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn btn-primary">{t.common.skip}</a>
-      <header className="sticky top-0 z-30 bg-white/80 backdrop-blur border-b border-slate-200/70">
+      <header className="sticky top-0 z-30 bg-white border-b border-line pt-[env(safe-area-inset-top)]">
         <div className="max-w-6xl mx-auto flex items-center justify-between gap-4 px-4 md:px-6 h-16">
           <Link to="/" aria-label="TrustLedger"><Logo size={32} text /></Link>
           <nav aria-label={l.navHome} className="hidden md:flex gap-7 text-sm font-medium text-slate-600">
             <a href="#tinh-nang" className="hover:text-primary">{l.features}</a><a href="#cach-hoat-dong" className="hover:text-primary">{l.how}</a><a href="#bao-mat" className="hover:text-primary">{l.security}</a><Link to="/pricing" className="hover:text-primary">{t.pricing.nav}</Link><Link to="/investors" className="hover:text-primary">{p.investors}</Link>
           </nav>
-          <div className="flex items-center gap-2"><LangSwitch /><Link to="/login" className="btn btn-ghost !py-2">{l.login}</Link><Link to="/register" className="btn btn-primary !py-2 hidden sm:inline-flex">{l.start}</Link></div>
+          <div className="flex items-center gap-1 sm:gap-2"><LangSwitch /><Link to="/login" className="btn !bg-transparent text-ink !px-3">{l.login}</Link><Link to="/register" className="btn btn-primary hidden sm:inline-flex">{l.start}</Link></div>
         </div>
       </header>
 
       <main id="main">
-        <section className="relative overflow-hidden bg-gradient-to-b from-blue-50/70 to-white">
-          <div className="absolute inset-0 bg-[radial-gradient(circle_at_80%_10%,rgba(6,182,212,.12),transparent_45%)]" aria-hidden />
-          <div className="relative max-w-6xl mx-auto px-4 md:px-6 pt-14 pb-20 md:pt-24 md:pb-28 grid md:grid-cols-2 gap-12 items-center">
+        <section className="relative overflow-hidden bg-transparent">
+          <div className="absolute inset-0 hidden" aria-hidden />
+          <div className="relative max-w-6xl mx-auto px-4 md:px-6 pt-10 pb-14 md:pt-24 md:pb-28 grid md:grid-cols-2 gap-10 md:gap-12 items-center">
             <div>
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white ring-1 ring-blue-100 text-primary text-xs font-semibold shadow-sm"><Sparkles size={14} />{l.pill}</span>
-              <h1 className="mt-5 text-5xl md:text-6xl font-semibold tracking-tight text-deep leading-[1.05]">{l.h1a}<br /><span className="bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">{l.h1b}</span></h1>
-              <p className="mt-5 text-lg text-slate-600 max-w-lg">{l.lead}</p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link to="/register" className="btn btn-primary !px-6 !py-3 text-base">{l.start}<ArrowRight size={18} /></Link>
-                <Link to="/login#demo" className="btn btn-ghost !px-6 !py-3 text-base">{l.demo}</Link>
+              <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-soft text-primary text-[13px] font-semibold"><Sparkles size={14} />{l.pill}</span>
+              <h1 className="sm:mt-5 text-[2.25rem] sm:text-5xl md:text-6xl font-semibold tracking-[-0.02em] text-ink leading-[1.08]">{l.h1a}<br /><span className="text-primary">{l.h1b}</span></h1>
+              <p className="mt-4 text-base sm:text-lg text-ink-2 max-w-lg">{l.lead}</p>
+              <div className="mt-7 flex flex-col sm:flex-row gap-3">
+                <Link to="/register" className="btn btn-primary !min-h-12 !px-6 text-base w-full sm:w-auto">{l.start}<ArrowRight size={18} /></Link>
+                <Link to="/login#demo" className="btn btn-ghost !min-h-12 !px-6 text-base w-full sm:w-auto">{l.demo}</Link>
               </div>
               <ul className="mt-6 flex flex-wrap gap-x-5 gap-y-2 text-sm text-slate-600">{l.checks.map(t => <li key={t} className="flex items-center gap-1.5"><Check size={16} className="text-emerald-600" />{t}</li>)}</ul>
             </div>
@@ -94,9 +94,9 @@ export default function Landing() {
         </section>
 
         <div className="border-y border-slate-200 bg-slate-50/60">
-          <dl className="max-w-6xl mx-auto px-4 md:px-6 py-8 grid grid-cols-1 sm:grid-cols-3 gap-6 text-center">
+          <dl className="max-w-6xl mx-auto px-4 md:px-6 py-8 grid grid-cols-3 gap-3 sm:gap-6 text-center">
             {l.stats.map(([v, x], i) => (
-              <div key={x}><dt className="sr-only">{x}</dt><dd className="text-2xl md:text-3xl font-semibold tracking-tight text-deep">{v}{i === 0 && <sup className="text-sm text-slate-500">*</sup>}</dd><dd className="text-sm text-slate-600 mt-1">{x}</dd></div>
+              <div key={x}><dt className="sr-only">{x}</dt><dd className="text-xl sm:text-2xl md:text-3xl font-semibold tracking-tight text-ink tabular-nums">{v}{i === 0 && <sup className="text-sm text-slate-500">*</sup>}</dd><dd className="text-xs sm:text-sm text-ink-2 mt-1">{x}</dd></div>
             ))}
           </dl>
           <p className="max-w-6xl mx-auto px-4 md:px-6 pb-4 -mt-2 text-xs text-slate-500 text-center">* {p.statSource}</p>
@@ -106,7 +106,7 @@ export default function Landing() {
           <ol className="grid md:grid-cols-3 gap-6">
             {l.steps.map((s, i) => { const I = stepIcons[i]; return (
               <li key={s.t} className="card p-6 relative">
-                <span className="absolute top-6 right-6 text-5xl font-semibold text-slate-100 tabular-nums" aria-hidden>0{i + 1}</span>
+                <span className="absolute top-6 right-6 text-3xl md:text-5xl font-semibold text-surface-2 tabular-nums" aria-hidden>0{i + 1}</span>
                 <span className="h-11 w-11 rounded-xl bg-blue-50 text-primary grid place-items-center"><I size={22} /></span>
                 <h3 className="mt-4 text-lg font-semibold text-deep">{i + 1}. {s.t}</h3><p className="mt-2 text-slate-600 text-sm leading-relaxed">{s.d}</p>
               </li>
@@ -130,7 +130,7 @@ export default function Landing() {
               <div className="flex-1"><span className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-700 grid place-items-center"><ShieldCheck size={20} /></span><h3 className="mt-4 text-lg font-semibold text-deep">{l.f4t}</h3><p className="mt-2 text-sm text-slate-600">{l.f4d}</p></div>
               <div className="flex-1 w-full rounded-2xl bg-slate-50 ring-1 ring-slate-200 p-4" aria-hidden>
                 {[86, 72, 91].map((v, i) => (
-                  <div key={i} className="mb-3 last:mb-0"><div className="flex justify-between text-xs"><span className="text-slate-700">{l.f4bars[i]}</span><span className="text-slate-500 tabular-nums">{v}</span></div><div className="h-2 mt-1 rounded-full bg-slate-200"><div className="h-full rounded-full bg-gradient-to-r from-accent to-primary" style={{ width: `${v}%` }} /></div></div>
+                  <div key={i} className="mb-3 last:mb-0"><div className="flex justify-between text-xs"><span className="text-slate-700">{l.f4bars[i]}</span><span className="text-slate-500 tabular-nums">{v}</span></div><div className="h-2 mt-1 rounded-full bg-slate-200"><div className="h-full rounded-full bg-primary" style={{ width: `${v}%` }} /></div></div>
                 ))}
               </div>
             </div>
@@ -206,7 +206,7 @@ export default function Landing() {
           </div>
         </section>
         <section className="px-4 md:px-6 py-20">
-          <div className="max-w-6xl mx-auto rounded-3xl bg-gradient-to-br from-deep via-primary to-accent px-6 py-14 md:px-14 text-white text-center shadow-xl">
+          <div className="max-w-6xl mx-auto rounded-3xl bg-deep px-5 py-10 md:px-14 md:py-14 text-white text-center shadow-sm">
             <h2 className="text-3xl md:text-4xl font-semibold tracking-tight">{l.ctaTitle}</h2>
             <p className="mt-3 text-blue-50 max-w-xl mx-auto">{l.ctaSub}</p>
             <div className="mt-8 flex flex-wrap justify-center gap-3"><Link to="/register" className="btn bg-white text-deep !px-6 !py-3 hover:bg-blue-50">{l.start}</Link><Link to="/login#demo" className="btn !px-6 !py-3 ring-1 ring-white/60 text-white hover:bg-white/10">{l.demo}</Link></div>

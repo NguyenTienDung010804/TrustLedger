@@ -3,7 +3,7 @@
 [![CI](https://github.com/NguyenTienDung010804/TrustLedger/actions/workflows/ci.yml/badge.svg)](https://github.com/NguyenTienDung010804/TrustLedger/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Live demo:** https://trust-ledger-coral.vercel.app
+**Live demo:** https://trustledger-app.vercel.app
 
 Sổ sách số và hộ chiếu tín dụng cho hộ kinh doanh Việt Nam. Chủ hộ chia sẻ hồ sơ cho ngân hàng bằng quyền có thời hạn (tối đa 180 ngày) và thu hồi được bất cứ lúc nào.
 
@@ -70,7 +70,7 @@ GitHub Actions chạy cả hai ở mỗi lần push và pull request (`.github/w
 | `JWT_SECRET` | Có (production) | Khóa ký phiên đăng nhập, ngẫu nhiên tối thiểu 32 ký tự (khuyến nghị `openssl rand -hex 32`). Thiếu thì hệ thống dùng khóa ngẫu nhiên tạm thời, không bao giờ dùng khóa công khai |
 | `DATABASE_URL` | Có (production) | Chuỗi kết nối PostgreSQL. Không đặt: dùng SQLite cục bộ |
 | `DB_SCHEMA` | Không | Schema Postgres, mặc định `trustledger` |
-| `PUBLIC_BASE_URL` | Khuyến nghị | Tên miền dùng trong liên kết xác minh trên PDF (ví dụ `https://trust-ledger-coral.vercel.app`) |
+| `PUBLIC_BASE_URL` | Khuyến nghị | Tên miền dùng trong liên kết xác minh trên PDF (ví dụ `https://trustledger-app.vercel.app`) |
 | `DEMO_MODE` | Không | Mặc định bật; chỉ tài khoản demo mới dùng được nút mô phỏng tra cứu CIC |
 | `CRON_SECRET` | Khuyến nghị | Vercel Cron gửi `Authorization: Bearer <CRON_SECRET>` tới `/api/v1/agents/worker` mỗi ngày |
 | `WORKER_SECRET` | Không | Cho trình lập lịch khác gọi worker với header `X-Worker-Secret` |

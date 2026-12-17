@@ -162,7 +162,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div aria-live="polite" className="fixed z-50 left-1/2 -translate-x-1/2 bottom-24 md:bottom-6 flex flex-col gap-2 w-[min(92vw,420px)] pointer-events-none">
         {items.map(it => (
-          <div key={it.id} role={it.ok ? 'status' : 'alert'} className="toast pointer-events-auto flex items-start gap-2 rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-xl">
+          <div key={it.id} role={it.ok ? 'status' : 'alert'} className="toast pointer-events-auto flex items-start gap-2 rounded-xl bg-slate-900 text-white text-sm px-4 py-3 shadow-sm">
             {it.ok ? <CheckCircle2 size={18} className="text-emerald-400 shrink-0" /> : <AlertTriangle size={18} className="text-amber-400 shrink-0" />}
             <span className="flex-1">{it.text}</span>
             <button aria-label={t.common.close} className="rounded p-0.5 hover:bg-white/10" onClick={() => setItems(s => s.filter(x => x.id !== it.id))}><X size={16} /></button>
@@ -205,7 +205,7 @@ export function Hint({ text, label }: { text: string; label: string }) {
       <button type="button" aria-label={label} aria-describedby={id} onClick={() => setOpen(o => !o)} onBlur={() => setOpen(false)}
         className="text-slate-400 hover:text-primary rounded-full p-0.5 -m-0.5"><Info size={14} /></button>
       <span role="tooltip" id={id}
-        className={`absolute z-30 bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 max-w-[70vw] rounded-xl bg-slate-900 text-white text-xs font-normal normal-case tracking-normal leading-relaxed px-3 py-2 shadow-xl transition-opacity duration-150 pointer-events-none ${open ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'}`}>{text}</span>
+        className={`absolute z-30 bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 max-w-[70vw] rounded-xl bg-slate-900 text-white text-xs font-normal normal-case tracking-normal leading-relaxed px-3 py-2 shadow-sm transition-opacity duration-150 pointer-events-none ${open ? 'opacity-100' : 'opacity-0 group-hover:opacity-100 group-focus-within:opacity-100'}`}>{text}</span>
     </span>
   )
 }

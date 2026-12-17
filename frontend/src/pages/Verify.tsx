@@ -18,7 +18,7 @@ export default function Verify() {
   const copy = async () => { try { await navigator.clipboard.writeText(d?.sha256 ?? ''); toast(t.common.copied) } catch { toast(t.common.copyFail, false) } }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-blue-50 via-bg to-cyan-50">
+    <div className="min-h-[100dvh] bg-transparent">
       <header className="max-w-2xl mx-auto flex items-center justify-between px-4 py-4">
         <Link to="/" aria-label="TrustLedger"><Logo size={30} text /></Link>
         <LangSwitch />
@@ -27,7 +27,7 @@ export default function Verify() {
         <h1 className="text-2xl md:text-3xl font-semibold tracking-tight text-deep">{tv.title}</h1>
         <p className="text-sm text-muted mt-1">{tv.sub}</p>
 
-        <div className="card rounded-3xl mt-6 overflow-hidden shadow-xl" aria-live="polite" aria-busy={f.loading && !d}>
+        <div className="card rounded-3xl mt-6 overflow-hidden shadow-sm" aria-live="polite" aria-busy={f.loading && !d}>
           {!d && !f.error && <div className="p-6 space-y-3"><Skeleton className="h-16" /><Skeleton className="h-32" /><span className="sr-only">{tv.checking}</span></div>}
           {(notFound || (f.error && !d)) && (
             <div className="p-6 md:p-8 text-center fade-in">
@@ -53,8 +53,8 @@ export default function Verify() {
                 <div><dt className="label">{tv.issued}</dt><dd className="mt-0.5 tabular-nums">{fdatetime(d.issued_at) || '-'}</dd></div>
                 <div><dt className="label">{tv.until}</dt><dd className="mt-0.5 tabular-nums">{fdate(d.valid_until) || '-'}</dd></div>
                 {d.sha256 && <div className="sm:col-span-2">
-                  <dt className="label flex items-center justify-between">{tv.hash}<button onClick={copy} className="inline-flex items-center gap-1 text-primary normal-case tracking-normal text-xs font-medium hover:underline"><Copy size={12} />{tv.copyHash}</button></dt>
-                  <dd className="font-mono text-xs break-all bg-slate-50 rounded-lg p-2.5 ring-1 ring-slate-100 mt-1">{d.sha256}</dd>
+                  <dt className="label flex items-center justify-between">{tv.hash}<button onClick={copy} className="inline-flex items-center gap-1 min-h-9 px-2 rounded-lg text-primary text-[13px] font-medium hover:bg-primary-soft"><Copy size={14} />{tv.copyHash}</button></dt>
+                  <dd className="font-mono text-[13px] break-all bg-surface-2 rounded-lg p-3 mt-1">{d.sha256}</dd>
                   <p className="text-xs text-muted mt-2">{tv.compare}</p>
                 </div>}
               </dl>

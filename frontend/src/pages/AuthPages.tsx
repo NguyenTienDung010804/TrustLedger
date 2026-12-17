@@ -21,11 +21,11 @@ const Shell = ({ children, title, sub }: { children: ReactNode; title: string; s
   const { pathname } = useLocation()
   useMeta(`${title} · TrustLedger`, undefined, pathname)
   return (
-    <div className="min-h-screen grid place-items-center p-4 bg-gradient-to-br from-blue-50 via-bg to-cyan-50">
-      <div className="fixed top-3 right-3 z-10"><LangSwitch /></div>
+    <div className="min-h-[100dvh] grid place-items-center p-4 bg-transparent">
+      <div className="fixed top-[max(.75rem,env(safe-area-inset-top))] right-3 z-10"><LangSwitch /></div>
       <div className="w-full max-w-md fade-in">
         <Link to="/" className="flex justify-center mb-5" aria-label={t.auth.home}><Logo size={48} text /></Link>
-        <div className="card rounded-3xl p-6 shadow-xl"><h1 className="text-2xl font-semibold tracking-tight text-deep">{title}</h1>{sub && <p className="text-sm text-muted mt-1">{sub}</p>}<div className="mt-5">{children}</div></div>
+        <div className="card rounded-3xl p-6 shadow-sm"><h1 className="text-2xl font-semibold tracking-tight text-deep">{title}</h1>{sub && <p className="text-sm text-muted mt-1">{sub}</p>}<div className="mt-5">{children}</div></div>
       </div>
     </div>
   )
@@ -40,7 +40,7 @@ function Field({ id, label, type = 'text', ...p }: { id: string; label: string }
       <label htmlFor={id} className="text-sm font-medium text-slate-700">{label}</label>
       <div className="relative mt-1">
         <input id={id} type={pw && show ? 'text' : type} className={`input ${pw ? '!pr-10' : ''}`} {...p} />
-        {pw && <button type="button" onClick={() => setShow(s => !s)} aria-label={show ? t.auth.hidePw : t.auth.showPw} className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-500">{show ? <EyeOff size={16} /> : <Eye size={16} />}</button>}
+        {pw && <button type="button" onClick={() => setShow(s => !s)} aria-label={show ? t.auth.hidePw : t.auth.showPw} className="absolute right-0 top-1/2 -translate-y-1/2 grid place-items-center h-11 w-11 text-ink-3">{show ? <EyeOff size={16} /> : <Eye size={16} />}</button>}
       </div>
     </div>
   )

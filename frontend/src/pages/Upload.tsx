@@ -50,7 +50,7 @@ export default function Upload() {
           <p className="font-semibold">{tu.drop}</p><p className="text-sm text-muted">{tu.formats}</p>
           <input ref={fileRef} type="file" accept=".csv,.xlsx,.xml" hidden onChange={e => { const f = e.target.files?.[0]; if (f) sendFile(f); e.target.value = '' }} />
         </div>
-        <button onClick={() => camRef.current?.click()} className="rounded-2xl p-8 text-center bg-gradient-to-br from-primary to-deep text-white shadow-lg transition hover:brightness-110">
+        <button onClick={() => camRef.current?.click()} className="rounded-2xl p-8 text-center bg-primary text-white shadow-lg transition ">
           <Camera className="mx-auto mb-2" size={36} /><p className="font-semibold">{tu.photo}</p><p className="text-sm opacity-80">{tu.photoSub}</p>
           <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={e => { const f = e.target.files?.[0]; if (f) sendPhoto(f); e.target.value = '' }} />
         </button>
@@ -58,25 +58,23 @@ export default function Upload() {
       <p className="mt-3 text-sm text-muted"><a href="/sample-transactions.csv" download className="inline-flex items-center gap-1 text-primary font-medium hover:underline"><Download size={14} />{tu.sample}</a>{tu.sampleTail}</p>
       <div className="mt-3 rounded-xl bg-amber-50 border border-amber-200 p-3 text-sm text-amber-900"><p className="font-semibold">{tu.tipTitle}</p><p className="mt-0.5">{tu.tip}</p></div>
       <div aria-live="polite">
-        {busy && <div className="mt-4 rounded-xl bg-blue-50 text-primary p-3 text-sm flex gap-2 items-center"><Spinner />{busyText}</div>}
+        {busy && <div className="mt-4 rounded-xl bg-primary-soft text-primary p-3 text-sm flex gap-2 items-center"><Spinner />{busyText}</div>}
         {msg && !busy && <div className={`mt-4 rounded-xl p-3 text-sm flex flex-wrap gap-2 items-center ${msg.ok ? 'bg-emerald-50 text-emerald-800' : 'bg-rose-50 text-rose-800'}`}>{msg.ok && <CheckCircle2 size={16} />}<span className="flex-1">{msg.t}</span>{msg.ok && <Link to="/app/transactions" className="btn btn-primary !py-1.5">{tu.view}<ArrowRight size={14} /></Link>}</div>}
       </div>
       {draft && (
         <Card className="mt-4">
           <h2 className="font-semibold mb-3">{tu.review}</h2>
-          <div className="overflow-x-auto"><table className="w-full text-sm min-w-[560px]">
-            <thead><tr className="text-left text-slate-500"><th className="p-1">{tu.date}</th><th className="p-1">{tu.desc}</th><th className="p-1">{tu.amount}</th><th className="p-1">{tu.type}</th><th /></tr></thead>
-            <tbody>{draft.map((r, i) => (
-              <tr key={i}>
-                <td className="p-1"><input aria-label={tu.date} className="input !py-1" type="date" value={r.date} onChange={e => upd(i, { date: e.target.value })} /></td>
-                <td className="p-1"><input aria-label={tu.desc} className="input !py-1" value={r.description} onChange={e => upd(i, { description: e.target.value })} /></td>
-                <td className="p-1"><input aria-label={tu.amount} className="input !py-1 tabular-nums" type="number" value={r.amount} onChange={e => upd(i, { amount: Number(e.target.value) })} /></td>
-                <td className="p-1"><select aria-label={tu.type} className="input !py-1" value={r.direction} onChange={e => upd(i, { direction: e.target.value as 'in' | 'out' })}><option value="in">{t.common.income}</option><option value="out">{t.common.expense}</option></select></td>
-                <td className="p-1"><button onClick={() => setDraft(d => d && d.filter((_, j) => j !== i))} className="p-2 text-slate-400 hover:text-red-500" aria-label={t.common.remove}><Trash2 size={16} /></button></td>
-              </tr>))}</tbody>
-          </table></div>
+          <div className="hidden md:grid grid-cols-[160px_1fr_150px_130px_44px] gap-2 px-1 pb-1 text-xs text-ink-2"><span>{tu.date}</span><span>{tu.desc}</span><span>{tu.amount}</span><span>{tu.type}</span><span /></div>
+          <ul className="divide-y divide-line md:divide-y-0">{draft.map((r, i) => (
+            <li key={i} className="grid grid-cols-2 md:grid-cols-[160px_1fr_150px_130px_44px] gap-2 py-3 md:py-1 items-center">
+              <input aria-label={tu.date} className="input" type="date" value={r.date} onChange={e => upd(i, { date: e.target.value })} />
+              <input aria-label={tu.amount} className="input tabular-nums md:order-3" type="number" inputMode="numeric" value={r.amount} onChange={e => upd(i, { amount: Number(e.target.value) })} />
+              <input aria-label={tu.desc} className="input col-span-2 md:col-span-1 md:order-2" value={r.description} onChange={e => upd(i, { description: e.target.value })} />
+              <select aria-label={tu.type} className="input md:order-4" value={r.direction} onChange={e => upd(i, { direction: e.target.value as 'in' | 'out' })}><option value="in">{t.common.income}</option><option value="out">{t.common.expense}</option></select>
+              <button onClick={() => setDraft(d => d && d.filter((_, j) => j !== i))} className="md:order-5 justify-self-end grid place-items-center h-11 w-11 rounded-lg text-ink-3 hover:text-danger hover:bg-surface-2" aria-label={t.common.remove}><Trash2 size={18} /></button>
+            </li>))}</ul>
           {!draft.length && <p className="text-sm text-slate-500 py-2">{tu.none}</p>}
-          <div className="flex gap-2 mt-3 justify-end"><button className="btn btn-ghost" onClick={() => setDraft(null)}>{t.common.cancel}</button><button className="btn btn-primary" disabled={busy || !draft.length} onClick={confirm}>{tu.confirm}</button></div>
+          <div className="flex gap-2 mt-3 justify-end sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:static bg-surface py-2 -mx-1 px-1"><button className="btn btn-ghost flex-1 md:flex-none" onClick={() => setDraft(null)}>{t.common.cancel}</button><button className="btn btn-primary flex-1 md:flex-none" disabled={busy || !draft.length} onClick={confirm}>{tu.confirm}</button></div>
         </Card>
       )}
     </>

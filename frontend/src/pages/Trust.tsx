@@ -22,7 +22,7 @@ export default function Trust() {
             <Card className="text-center"><Gauge score={d.score} label={tt.gauge} /><div className="mt-4 space-y-3 text-left">
               {d.tiers.map(t => (
                 <div key={t.tier}><div className="flex justify-between text-sm"><span>{t.label}</span><span className="text-muted tabular-nums">{t.count} ({pct(t.pct, 0)})</span></div>
-                  <div className="h-2.5 rounded-full bg-slate-100 mt-1 overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-accent to-primary" style={{ width: t.pct + '%' }} /></div></div>
+                  <div className="h-2.5 rounded-full bg-slate-100 mt-1 overflow-hidden"><div className="h-full rounded-full bg-primary" style={{ width: t.pct + '%' }} /></div></div>
               ))}</div>
               <Link to="/app/passport" className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">{tt.seePassport}<ArrowRight size={14} /></Link></Card>
             <Card><h2 className="text-base font-semibold mb-2">{tt.anomalies}</h2>{d.anomalies.length ? d.anomalies.map(t => <TxRow key={t.id} t={t} />) : <p className="text-sm text-muted">{tt.noAnomalies}</p>}</Card>

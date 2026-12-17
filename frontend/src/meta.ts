@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 
-const ORIGIN = 'https://trust-ledger-coral.vercel.app'
+const ORIGIN = 'https://trustledger-app.vercel.app'
 
 function set(sel: string, attr: string, value: string) {
   const el = document.querySelector(sel)

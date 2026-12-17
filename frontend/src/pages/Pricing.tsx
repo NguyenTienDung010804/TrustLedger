@@ -35,7 +35,7 @@ export default function Pricing() {
   useMeta(p.docTitle, p.metaDesc, '/pricing')
 
   return (
-    <div className="min-h-screen bg-white text-slate-900">
+    <div className="min-h-[100dvh] bg-white text-slate-900">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn btn-primary">{t.common.skip}</a>
       <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/85 backdrop-blur">
         <div className="max-w-6xl mx-auto px-4 md:px-6 h-16 flex items-center justify-between gap-4">
@@ -74,20 +74,20 @@ export default function Pricing() {
               const price = cycle === 'yearly' ? pr.yearly : pr.monthly
               return (
                 <article key={pr.key} aria-labelledby={`plan-${pr.key}`}
-                  className={`relative flex flex-col rounded-3xl p-7 ${hot ? 'bg-deep text-white shadow-2xl ring-2 ring-primary md:-my-3 md:py-10' : 'bg-white ring-1 ring-slate-200 shadow-sm'}`}>
-                  {hot && <span className="absolute -top-3 left-7 inline-flex items-center gap-1 rounded-full bg-accent px-3 py-1 text-xs font-semibold text-white shadow"><Sparkles size={12} aria-hidden />{p.popular}</span>}
+                  className={`relative flex flex-col rounded-3xl p-6 md:p-7 ${hot ? 'bg-white ring-2 ring-primary shadow-sm md:-my-3 md:py-10' : 'bg-white ring-1 ring-slate-200 shadow-sm'}`}>
+                  {hot && <span className="absolute -top-3 left-7 inline-flex items-center gap-1 rounded-full bg-primary px-3 py-1 text-xs font-semibold text-white shadow"><Sparkles size={12} aria-hidden />{p.popular}</span>}
                   <h2 id={`plan-${pr.key}`} className="text-lg font-semibold">{plan.name}</h2>
-                  <p className={`mt-2 text-sm min-h-10 ${hot ? 'text-white/80' : 'text-slate-600'}`}>{plan.desc}</p>
+                  <p className={`mt-2 text-sm min-h-10 text-slate-600`}>{plan.desc}</p>
                   <p className="mt-6 flex items-baseline gap-1.5">
                     <span className="text-4xl font-bold tabular-nums tracking-tight">{fmt(price)}</span>
-                    <span className={`text-sm ${hot ? 'text-white/70' : 'text-slate-500'}`}>{p.unit} {price ? (cycle === 'yearly' ? p.perYear : p.perMonth) : ''}</span>
+                    <span className={`text-sm text-slate-500`}>{p.unit} {price ? (cycle === 'yearly' ? p.perYear : p.perMonth) : ''}</span>
                   </p>
-                  <p className={`mt-1 h-5 text-xs ${hot ? 'text-white/70' : 'text-slate-500'}`}>
+                  <p className={`mt-1 h-5 text-xs text-slate-500`}>
                     {price === 0 ? p.free0 : cycle === 'yearly' ? p.yearlyEq(`${fmt(Math.round(pr.yearly / 12 / 100) * 100)} ${p.unit}`) : ''}
                   </p>
-                  <Link to={pr.to} className={`btn mt-6 w-full justify-center !py-3 ${hot ? 'bg-white text-deep hover:bg-blue-50' : 'btn-primary'}`}>{plan.cta}</Link>
+                  <Link to={pr.to} className={`btn mt-6 w-full justify-center !py-3 btn-primary`}>{plan.cta}</Link>
                   <ul className="mt-7 space-y-3 text-sm">
-                    {plan.bullets.map(b => <li key={b} className="flex gap-2.5"><Check size={16} aria-hidden className={`mt-0.5 shrink-0 ${hot ? 'text-accent' : 'text-primary'}`} />{b}</li>)}
+                    {plan.bullets.map(b => <li key={b} className="flex gap-2.5"><Check size={16} aria-hidden className={`mt-0.5 shrink-0 ${hot ? 'text-primary' : 'text-primary'}`} />{b}</li>)}
                   </ul>
                 </article>
               )
@@ -98,8 +98,16 @@ export default function Pricing() {
 
         <section className="max-w-6xl mx-auto px-4 md:px-6 py-20">
           <h2 className="text-2xl md:text-3xl font-semibold tracking-tight text-deep">{p.compareTitle}</h2>
-          <div className="mt-8 overflow-x-auto md:overflow-visible rounded-2xl ring-1 ring-slate-200">
-            <table className="w-full min-w-[640px] text-sm">
+          <div className="md:hidden mt-6 rounded-2xl bg-surface divide-y divide-line">
+            {p.matrix.map(row => (
+              <div key={row[0]} className="p-4">
+                <p className="font-semibold text-[15px]">{row[0]}</p>
+                <dl className="mt-2 space-y-1.5 text-sm">{row.slice(1).map((v, j) => <div key={j} className="flex justify-between gap-3"><dt className={j === 1 ? 'text-primary font-medium' : 'text-ink-2'}>{p.plans[j].name}</dt><dd className="text-right text-ink">{v}</dd></div>)}</dl>
+              </div>
+            ))}
+          </div>
+          <div className="hidden md:block mt-8 rounded-2xl ring-1 ring-line bg-surface">
+            <table className="w-full text-sm">
               <caption className="sr-only">{p.compareTitle}</caption>
               <thead>
                 <tr>
@@ -137,7 +145,7 @@ export default function Pricing() {
                 </div>
               ))}
             </div>
-            <div className="mt-8 flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-3xl bg-gradient-to-r from-deep via-primary to-accent p-7 text-white">
+            <div className="mt-8 flex flex-col md:flex-row md:items-center justify-between gap-4 rounded-3xl bg-deep p-7 text-white">
               <div><p className="text-sm font-semibold uppercase tracking-wider opacity-80">{p.launchTitle}</p><p className="mt-1 text-xl font-semibold">{p.launchBody}</p></div>
               <Link to="/register?plan=pro" className="btn bg-white text-deep hover:bg-blue-50 !px-6 !py-3 shrink-0">{p.launchCta}</Link>
             </div>

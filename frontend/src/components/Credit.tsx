@@ -45,7 +45,7 @@ export function IntegrityChip({ p, dark }: { p: CreditSummary; dark?: boolean })
   const cls = dark
     ? `${status === 'clean' ? 'bg-emerald-500/90' : status === 'flags' ? 'bg-amber-500/90' : status === 'unknown' ? 'bg-white/20' : 'bg-rose-500/90'} text-white`
     : { success: 'bg-emerald-50 text-emerald-700', warning: 'bg-amber-50 text-amber-800', danger: 'bg-rose-50 text-rose-700', neutral: 'bg-slate-100 text-slate-700', primary: 'bg-blue-50 text-primary' }[statusTone[status] ?? 'neutral']
-  return <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${cls}`}><Icon size={12} />{label}{I != null ? ` · I ${num1(I, 2)}` : ''}</span>
+  return <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${cls}`}><Icon size={12} />{label}{I != null ? ` · I ${num1(I, 2)}` : ''}</span>
 }
 
 /* ---------- Load summary with fallbacks ---------- */
@@ -87,30 +87,30 @@ export function CreditHero({ p }: { p: CreditSummary }) {
     catch (e) { toast((e as Error).message, false) } finally { setBusy(null) }
   }
   return (
-    <div className="relative overflow-hidden rounded-3xl text-white bg-gradient-to-br from-deep via-primary to-accent shadow-xl fade-in">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_90%_0%,rgba(255,255,255,.18),transparent_45%)]" aria-hidden />
+    <div className="relative overflow-hidden rounded-3xl text-white bg-deep shadow-sm fade-in">
+      <div className="absolute inset-0 hidden" aria-hidden />
       <div className="relative p-5 md:p-6">
         <div className="flex items-start gap-4">
           <Grade g={p.grade} size="h-16 w-16 md:h-20 md:w-20 text-4xl md:text-5xl ring-4 ring-white/30 shadow-lg shrink-0" />
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] tracking-[.14em] font-semibold opacity-85">{c.eyebrow}</p>
+            <p className="text-xs tracking-[.14em] font-semibold opacity-85">{c.eyebrow}</p>
             <p className="text-lg md:text-xl font-semibold mt-0.5">{blocked ? c.blocked : building ? c.building : p.grade_label ?? c.gradeLine(p.grade ?? '-')}</p>
             <div className="flex flex-wrap gap-1.5 mt-2">
               <IntegrityChip p={p} dark />
               <CicBadge cic={p.cic} />
-              {delta != null && delta !== 0 && <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${delta > 0 ? 'bg-emerald-500/90' : 'bg-rose-500/90'}`}>{delta > 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}{c.delta(delta > 0 ? `+${Math.round(delta)}` : `${Math.round(delta)}`)}</span>}
-              {p.simplified_appraisal && <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/20"><FileCheck2 size={12} />{c.simplified}</span>}
+              {delta != null && delta !== 0 && <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${delta > 0 ? 'bg-emerald-500/90' : 'bg-rose-500/90'}`}>{delta > 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}{c.delta(delta > 0 ? `+${Math.round(delta)}` : `${Math.round(delta)}`)}</span>}
+              {p.simplified_appraisal && <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-white/20"><FileCheck2 size={12} />{c.simplified}</span>}
             </div>
           </div>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-5">
-          <div className="rounded-2xl bg-white/12 ring-1 ring-white/15 p-3"><p className="text-[11px] opacity-80">{c.score}</p><p className="text-3xl font-bold tabular-nums leading-tight">{p.score == null ? '-' : Math.round(p.score)}<span className="text-sm font-medium opacity-70">/100</span></p></div>
-          <div className="rounded-2xl bg-white/12 ring-1 ring-white/15 p-3"><p className="text-[11px] opacity-80">{c.evidence}</p><p className="text-3xl font-bold tabular-nums leading-tight">{ev == null ? '-' : Math.round(ev)}<span className="text-sm font-medium opacity-70">/100</span></p></div>
+          <div className="rounded-2xl bg-white/12 ring-1 ring-white/15 p-3"><p className="text-xs opacity-80">{c.score}</p><p className="text-3xl font-bold tabular-nums leading-tight">{p.score == null ? '-' : Math.round(p.score)}<span className="text-sm font-medium opacity-70">/100</span></p></div>
+          <div className="rounded-2xl bg-white/12 ring-1 ring-white/15 p-3"><p className="text-xs opacity-80">{c.evidence}</p><p className="text-3xl font-bold tabular-nums leading-tight">{ev == null ? '-' : Math.round(ev)}<span className="text-sm font-medium opacity-70">/100</span></p></div>
           <div className="col-span-2 rounded-2xl bg-white p-3 text-deep shadow-sm">
-            <p className="text-[11px] text-slate-500 font-medium">{c.limit}</p>
+            <p className="text-xs text-slate-500 font-medium">{c.limit}</p>
             <p className="text-2xl md:text-3xl font-bold tabular-nums leading-tight"><span className="md:hidden">{short(p.suggested_limit)}</span><span className="hidden md:inline">{vnd(p.suggested_limit)}</span></p>
-            {blocked && <p className="text-[11px] font-semibold text-rose-600">{c.limitBlocked}</p>}
+            {blocked && <p className="text-xs font-semibold text-rose-600">{c.limitBlocked}</p>}
           </div>
         </div>
 
@@ -118,7 +118,7 @@ export function CreditHero({ p }: { p: CreditSummary }) {
 
         {neg.length > 0 && (
           <div className="mt-4">
-            <p className="text-[11px] opacity-80 mb-1.5">{c.topReasons}</p>
+            <p className="text-xs opacity-80 mb-1.5">{c.topReasons}</p>
             <ul className="flex flex-wrap gap-1.5">{neg.map((r, i) => <li key={i} className="text-xs rounded-full bg-white/15 ring-1 ring-white/20 px-2.5 py-1">{r.text ?? c.rc[r.code as keyof typeof c.rc] ?? r.code}{r.points ? <span className="opacity-75 tabular-nums"> · -{num1(r.points)}</span> : null}</li>)}</ul>
           </div>
         )}
@@ -155,7 +155,7 @@ export function Suggestions({ items, compact }: { items?: Suggestion[]; compact?
   const list = [...(items ?? [])].sort((a, b) => (a.priority ?? 99) - (b.priority ?? 99)).slice(0, 6)
   const total = list.reduce((a, s) => a + Math.max(0, s.est_points ?? 0), 0)
   return (
-    <Card className="no-print bg-gradient-to-br from-blue-50/60 to-white">
+    <Card className="no-print bg-transparent">
       <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
         <div><h2 className="text-base font-semibold text-deep flex items-center gap-2"><Lightbulb size={18} className="text-amber-500" />{c.sTitle}</h2><p className="text-xs text-muted mt-0.5">{c.sSub}</p></div>
         {total > 0 && <Badge tone="success">{c.sTotal(Math.round(total))}</Badge>}
@@ -173,9 +173,9 @@ export function Suggestions({ items, compact }: { items?: Suggestion[]; compact?
                   {s.est_points != null && s.est_points > 0 && <span className="shrink-0 rounded-full bg-emerald-50 text-emerald-700 text-xs font-bold px-2 py-0.5 tabular-nums">{c.pts(Math.round(s.est_points))}</span>}
                 </div>
                 {s.body && <p className="text-xs text-slate-600 leading-relaxed">{s.body}</p>}
-                {pr && <div>{pr.ratio != null && <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div className="h-full bg-gradient-to-r from-accent to-primary bar-grow" style={{ width: `${Math.min(100, pr.ratio * 100)}%` }} /></div>}<p className="text-[11px] text-muted mt-1 tabular-nums">{c.progress}: {pr.label}</p></div>}
+                {pr && <div>{pr.ratio != null && <div className="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div className="h-full bg-primary bar-grow" style={{ width: `${Math.min(100, pr.ratio * 100)}%` }} /></div>}<p className="text-xs text-muted mt-1 tabular-nums">{c.progress}: {pr.label}</p></div>}
                 <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-                  <span className="flex items-center gap-1 text-[11px] text-muted" aria-label={c.effortL(effort)} title={c.effortL(effort)}>{c.effort}{[1, 2, 3].map(k => <span key={k} className={`h-1.5 w-1.5 rounded-full ${k <= effort ? 'bg-amber-500' : 'bg-slate-200'}`} />)}{s.est_limit_delta ? <span className="ml-2 tabular-nums">{c.limitDelta(short(s.est_limit_delta))}</span> : null}</span>
+                  <span className="flex items-center gap-1 text-xs text-muted" aria-label={c.effortL(effort)} title={c.effortL(effort)}>{c.effort}{[1, 2, 3].map(k => <span key={k} className={`h-1.5 w-1.5 rounded-full ${k <= effort ? 'bg-amber-500' : 'bg-slate-200'}`} />)}{s.est_limit_delta ? <span className="ml-2 tabular-nums">{c.limitDelta(short(s.est_limit_delta))}</span> : null}</span>
                   <Link to={s.link ?? actionFor(s.id)} className="text-xs font-semibold text-primary inline-flex items-center gap-1 hover:underline">{c.doIt}<ArrowRight size={13} /></Link>
                 </div>
               </li>
@@ -183,7 +183,7 @@ export function Suggestions({ items, compact }: { items?: Suggestion[]; compact?
           })}
         </ol>
       )}
-      <p className="text-[11px] text-muted mt-3">{c.sNote}</p>
+      <p className="text-xs text-muted mt-3">{c.sNote}</p>
     </Card>
   )
 }
@@ -194,7 +194,7 @@ export function ReasonCodes({ p }: { p: CreditSummary }) {
   const rc = p.reason_codes ?? []
   if (!rc.length && !p.pd_band) return null
   const pos = rc.filter(r => r.polarity === 'positive' || r.polarity === '+'), neg = rc.filter(r => !pos.includes(r))
-  const row = (r: ReasonCode, i: number, good: boolean) => <li key={i} className="flex items-start gap-2 text-sm"><span className={`mt-0.5 ${good ? 'text-emerald-600' : 'text-rose-600'}`}>{good ? <TrendingUp size={15} /> : <TrendingDown size={15} />}</span><span className="flex-1">{r.text ?? c.rc[r.code as keyof typeof c.rc] ?? r.code}{r.code && <span className="text-[11px] text-muted ml-1.5 font-mono">{r.code}</span>}</span>{r.points != null && <span className="text-xs tabular-nums text-muted">{good ? '+' : '-'}{num1(Math.abs(r.points))}</span>}</li>
+  const row = (r: ReasonCode, i: number, good: boolean) => <li key={i} className="flex items-start gap-2 text-sm"><span className={`mt-0.5 ${good ? 'text-emerald-600' : 'text-rose-600'}`}>{good ? <TrendingUp size={15} /> : <TrendingDown size={15} />}</span><span className="flex-1">{r.text ?? c.rc[r.code as keyof typeof c.rc] ?? r.code}{r.code && <span className="text-xs text-muted ml-1.5 font-mono">{r.code}</span>}</span>{r.points != null && <span className="text-xs tabular-nums text-muted">{good ? '+' : '-'}{num1(Math.abs(r.points))}</span>}</li>
   return (
     <Card>
       <h2 className="text-base font-semibold text-deep flex items-center gap-2 mb-3"><GaugeIcon size={18} className="text-primary" />{c.rcTitle}</h2>
@@ -239,7 +239,7 @@ export function IntegrityPanel({ p, audience = 'owner' }: { p: CreditSummary; au
           <li key={i} className="rounded-xl ring-1 ring-slate-200 p-3 flex gap-2 items-start">
             <Badge tone={sevTone(s.severity)}>{c.sev[s.severity as keyof typeof c.sev] ?? s.severity ?? '-'}</Badge>
             <div className="min-w-0 flex-1"><p className="text-sm font-medium">{(audience === 'bank' ? s.text_bank : s.text_owner) ?? s.text ?? c.ig[(s.id ?? s.code) as keyof typeof c.ig] ?? s.id}</p>
-              <p className="text-[11px] text-muted font-mono">{s.id ?? s.code}{s.value != null ? ` · ${c.value} ${typeof s.value === 'number' ? num1(s.value, 2) : s.value}` : ''}{s.threshold != null ? ` · ${c.threshold} ${typeof s.threshold === 'number' ? num1(s.threshold, 2) : s.threshold}` : ''}</p></div>
+              <p className="text-xs text-muted font-mono">{s.id ?? s.code}{s.value != null ? ` · ${c.value} ${typeof s.value === 'number' ? num1(s.value, 2) : s.value}` : ''}{s.threshold != null ? ` · ${c.threshold} ${typeof s.threshold === 'number' ? num1(s.threshold, 2) : s.threshold}` : ''}</p></div>
           </li>))}</ul>
       )}
       {checks.length > 0 && (
@@ -276,7 +276,7 @@ export function AssurancePanel({ p }: { p: CreditSummary }) {
         {mv && <div><dt className="text-muted">{c.modelVersion}</dt><dd className="font-mono font-semibold">{mv}</dd></div>}
         {ph && <div><dt className="text-muted">{c.paramsHash}</dt><dd className="font-mono break-all">{ph}</dd></div>}
       </dl>}
-      <p className="text-[11px] text-muted mt-3">{c.governance}</p>
+      <p className="text-xs text-muted mt-3">{c.governance}</p>
     </Card>
   )
 }

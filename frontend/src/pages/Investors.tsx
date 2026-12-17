@@ -8,7 +8,7 @@ import { useMeta } from '../meta'
 const MAIL = 'mailto:partners@trustledger.app?subject=TrustLedger%20investor%20inquiry'
 
 function Pill({ tone, children }: { tone: 'demo' | 'verify'; children: React.ReactNode }) {
-  return <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold align-middle ${tone === 'demo' ? 'bg-amber-100 text-amber-800' : 'bg-rose-50 text-rose-700 ring-1 ring-rose-200'}`}>{children}</span>
+  return <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold align-middle ${tone === 'demo' ? 'bg-amber-100 text-amber-800' : 'bg-rose-50 text-rose-700 ring-1 ring-rose-200'}`}>{children}</span>
 }
 
 const Block = ({ id, title, children, note }: { id?: string; title: string; children: React.ReactNode; note?: React.ReactNode }) => (
@@ -28,7 +28,7 @@ export default function Investors() {
   useMeta(v.docTitle, v.metaDesc, '/investors')
   useEffect(() => { if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView() }, [])
   return (
-    <div className="min-h-screen bg-white text-slate-900">
+    <div className="min-h-[100dvh] bg-white text-slate-900">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn btn-primary">{t.common.skip}</a>
       <header className="sticky top-0 z-30 bg-white/80 backdrop-blur border-b border-slate-200/70">
         <div className="max-w-5xl mx-auto flex items-center justify-between gap-4 px-4 md:px-6 h-16">

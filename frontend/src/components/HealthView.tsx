@@ -13,7 +13,7 @@ export function HealthView({ d }: { d: H }) {
         {d.pillars.map(p => (
           <div key={p.key}>
             <div className="flex justify-between text-sm"><span className="font-medium">{p.name}</span><span className="text-muted tabular-nums">{p.score}/{p.max}</span></div>
-            <div className="h-2.5 rounded-full bg-slate-100 mt-1 overflow-hidden"><div className="h-full rounded-full bg-gradient-to-r from-accent to-primary" style={{ width: `${Math.min(100, (p.score / p.max) * 100)}%` }} /></div>
+            <div className="h-2.5 rounded-full bg-slate-100 mt-1 overflow-hidden"><div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, (p.score / p.max) * 100)}%` }} /></div>
             <p className="text-xs text-muted mt-1">{p.reason}</p>
           </div>
         ))}

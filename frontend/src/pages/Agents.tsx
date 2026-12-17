@@ -165,7 +165,7 @@ function TaxAgent() {
       )}</Page>
       <Card>
         <h3 className="font-semibold mb-2">{ta.ask}</h3>
-        <form onSubmit={ask} className="flex gap-2">
+        <form onSubmit={ask} className="flex flex-col sm:flex-row gap-2">
           <input className="input flex-1" value={q} onChange={e => setQ(e.target.value)} placeholder={ta.askPh} aria-label={ta.ask} maxLength={1000} />
           <button className="btn btn-primary" disabled={busy}><Send size={16} />{ta.askBtn}</button>
         </form>

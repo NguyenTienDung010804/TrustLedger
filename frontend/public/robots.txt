@@ -4,4 +4,4 @@ Disallow: /app
 Disallow: /bank
 Disallow: /api/
 
-Sitemap: https://trust-ledger-coral.vercel.app/sitemap.xml
+Sitemap: https://trustledger-app.vercel.app/sitemap.xml

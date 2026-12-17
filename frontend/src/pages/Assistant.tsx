@@ -50,20 +50,20 @@ export default function Assistant() {
       <div className="flex-1 overflow-y-auto space-y-3 pr-1" aria-live="polite" aria-busy={busy}>
         {msgs.map((m, i) => (
           <div key={i} className={`flex gap-2 ${m.role === 'user' ? 'justify-end' : ''}`}>
-            {m.role === 'assistant' && <span className="h-8 w-8 rounded-full bg-gradient-to-br from-primary to-accent text-white grid place-items-center shrink-0"><Bot size={16} /></span>}
+            {m.role === 'assistant' && <span className="h-8 w-8 rounded-full bg-primary text-white grid place-items-center shrink-0"><Bot size={16} /></span>}
             <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${m.role === 'user' ? 'bg-primary text-white rounded-br-md whitespace-pre-wrap' : 'card rounded-bl-md'}`}>{m.role === 'assistant' ? <Md text={m.content} /> : m.content}</div>
           </div>
         ))}
-        {busy && <div className="flex gap-2"><span className="h-8 w-8 rounded-full bg-gradient-to-br from-primary to-accent text-white grid place-items-center shrink-0"><Bot size={16} /></span><div className="card rounded-2xl px-4 py-3 typing flex gap-1" aria-label={ta2.typing}>{[0, 1, 2].map(i => <span key={i} className="h-2 w-2 rounded-full bg-slate-400" />)}</div></div>}
+        {busy && <div className="flex gap-2"><span className="h-8 w-8 rounded-full bg-primary text-white grid place-items-center shrink-0"><Bot size={16} /></span><div className="card rounded-2xl px-4 py-3 typing flex gap-1" aria-label={ta2.typing}>{[0, 1, 2].map(i => <span key={i} className="h-2 w-2 rounded-full bg-slate-400" />)}</div></div>}
         {notice && <div role="alert" className="rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm p-3 flex gap-2"><Info size={16} className="shrink-0 mt-0.5" />{notice}</div>}
         <div ref={end} />
       </div>
       <div className="flex gap-2 overflow-x-auto no-scrollbar py-2 -mx-1 px-1">{ta2.hints.map(h => <button key={h} disabled={busy} onClick={() => send(h)} className="shrink-0 text-xs px-3 py-1.5 rounded-full bg-blue-50 text-primary font-medium hover:bg-blue-100 disabled:opacity-50">{h}</button>)}</div>
-      <form onSubmit={submit} className="flex gap-2 items-end">
+      <form onSubmit={submit} className="flex gap-2 items-end sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] md:bottom-4 bg-bg py-2 z-10">
         <label htmlFor="ai-input" className="sr-only">{ta2.question}</label>
-        <textarea id="ai-input" ref={ta} rows={1} className="input resize-none" placeholder={ta2.placeholder} value={text} onChange={e => setText(e.target.value)}
+        <textarea id="ai-input" ref={ta} rows={1} enterKeyHint="send" className="input resize-none" placeholder={ta2.placeholder} value={text} onChange={e => setText(e.target.value)}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); send(text) } }} />
-        <button className="btn btn-primary h-[42px]" disabled={busy || !text.trim()} aria-label={ta2.send}><Send size={16} /></button>
+        <button className="btn btn-primary h-11 w-11 !p-0 shrink-0" disabled={busy || !text.trim()} aria-label={ta2.send}><Send size={16} /></button>
       </form>
     </div>
   )

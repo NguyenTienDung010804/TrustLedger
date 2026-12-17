@@ -16,7 +16,7 @@ export default function NotFound() {
     return () => m.remove()
   }, [])
   return (
-    <div className="min-h-screen flex flex-col bg-slate-50">
+    <div className="min-h-[100dvh] flex flex-col bg-slate-50">
       <header className="flex items-center justify-between px-4 md:px-6 h-16">
         <Link to="/" aria-label="TrustLedger"><Logo size={32} text /></Link>
         <LangSwitch />

@@ -29,15 +29,15 @@ export default defineConfig({
       includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg'],
       manifest: {
         id: '/app',
-        name: 'TrustLedger | Credit passport',
+        name: 'TrustLedger',
         short_name: 'TrustLedger',
         description: 'Automatic bookkeeping, a credit score from real cash flow, and time limited sharing with banks.',
         lang: 'en',
         scope: '/',
         start_url: '/app',
         display: 'standalone',
-        theme_color: '#2563EB',
-        background_color: '#F8FAFC',
+        theme_color: '#1F4BFF',
+        background_color: '#F7F7F5',
         categories: ['finance', 'business'],
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },

@@ -20,7 +20,7 @@ const groupTone = (g?: number | null): Tone => g == null ? 'neutral' : g <= 1 ? 
 export const CicBadge = ({ cic }: { cic?: CicInfo | null }) => {
   const t = useT().cic
   if (!cic?.badge) return null
-  return <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-500/90"><BadgeCheck size={12} />{t.badge}</span>
+  return <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-emerald-500/90"><BadgeCheck size={12} />{t.badge}</span>
 }
 
 function Figures({ cic }: { cic: CicInfo }) {
@@ -34,7 +34,7 @@ function Figures({ cic }: { cic: CicInfo }) {
   if (cic.lenders_count != null) rows.push([t.lenders, String(cic.lenders_count)])
   if (cic.bonus_points) rows.push([t.bonus, `+${cic.bonus_points}`])
   if (!rows.length) return null
-  return <dl className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm mt-3">{rows.map(([k, v]) => <div key={k} className="rounded-xl bg-slate-50 p-2"><dt className="text-[11px] text-muted">{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>)}</dl>
+  return <dl className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-sm mt-3">{rows.map(([k, v]) => <div key={k} className="rounded-xl bg-slate-50 p-2"><dt className="text-xs text-muted">{k}</dt><dd className="font-semibold tabular-nums">{v}</dd></div>)}</dl>
 }
 
 function Head({ cic }: { cic: CicInfo }) {
@@ -59,7 +59,7 @@ export function CicBlock({ cic }: { cic?: CicInfo | null }) {
       <Head cic={cic} />
       {(cic.status ?? 'none') === 'none' ? <p className="text-sm text-muted mt-2">{t.bankNone}</p> : <Figures cic={cic} />}
       {cic.note && <p className="text-xs text-muted mt-2">{cic.note}</p>}
-      <p className="text-[11px] text-muted mt-2">{cic.status === 'verified' ? t.bankVerifiedNote : t.bankSelfNote}</p>
+      <p className="text-xs text-muted mt-2">{cic.status === 'verified' ? t.bankVerifiedNote : t.bankSelfNote}</p>
     </Card>
   )
 }
@@ -169,7 +169,7 @@ export function CicCard({ cic, onChange }: { cic?: CicInfo | null; onChange?: ()
             <Button className="mt-2" variant="ghost" disabled={busy || !consent} onClick={request}>{t.assisted}</Button>
           </>}
       </div>
-      <p className="text-[11px] text-muted mt-3 flex items-center gap-1.5"><Lock size={12} />{t.privacy}</p>
+      <p className="text-xs text-muted mt-3 flex items-center gap-1.5"><Lock size={12} />{t.privacy}</p>
     </Card>
   )
 }

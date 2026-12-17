@@ -34,7 +34,7 @@ const SectionTitle = ({ icon, title, sub, right }: { icon?: ReactNode; title: st
   </div>
 )
 
-const Bar = ({ v, cls = 'bg-gradient-to-r from-accent to-primary', label }: { v: number; cls?: string; label?: string }) => (
+const Bar = ({ v, cls = 'bg-primary', label }: { v: number; cls?: string; label?: string }) => (
   <div className="h-2 rounded-full bg-slate-100 overflow-hidden" role="progressbar" aria-label={label} aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={100}>
     <div className={`h-full rounded-full bar-grow ${cls}`} style={{ width: `${Math.max(0, Math.min(100, v))}%` }} />
   </div>
@@ -45,19 +45,19 @@ function Hero({ p }: { p: P }) {
   const t = useT(), tp = t.passport
   const doc = p.document, ev = p.evidence, lk = levelKey(ev?.score), exp = isExpired(doc)
   return (
-    <div className="relative overflow-hidden rounded-3xl text-white bg-gradient-to-br from-deep via-primary to-accent shadow-xl fade-in">
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_90%_0%,rgba(255,255,255,.18),transparent_45%)]" aria-hidden />
+    <div className="relative overflow-hidden rounded-3xl text-white bg-deep shadow-sm fade-in">
+      <div className="absolute inset-0 hidden" aria-hidden />
       <div className="relative p-5 md:p-7">
         <div className="flex justify-between items-start gap-4">
           <div className="min-w-0">
-            <p className="text-[11px] tracking-[.14em] font-semibold opacity-85">{tp.eyebrow}</p>
+            <p className="text-xs tracking-[.14em] font-semibold opacity-85">{tp.eyebrow}</p>
             <h2 className="text-xl md:text-2xl font-semibold mt-1 break-words">{p.business?.name ?? '-'}</h2>
             <p className="text-xs opacity-85 mt-0.5">{tp.taxCode} {p.business?.tax_code ?? '-'}{p.business?.industry ? ` · ${p.business.industry}` : ''}</p>
             <div className="flex flex-wrap gap-1.5 mt-3">
-              {doc?.valid_until && <span className={`inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full ${exp ? 'bg-rose-500/90' : 'bg-emerald-500/90'}`}>{exp ? <ShieldAlert size={12} /> : <BadgeCheck size={12} />}{exp ? tp.expired : tp.valid}</span>}
+              {doc?.valid_until && <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${exp ? 'bg-rose-500/90' : 'bg-emerald-500/90'}`}>{exp ? <ShieldAlert size={12} /> : <BadgeCheck size={12} />}{exp ? tp.expired : tp.valid}</span>}
               {(p.integrity || p.status) && <IntegrityChip p={p} dark />}
               <CicBadge cic={p.cic} />
-              {doc?.sha256 && <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/20"><Fingerprint size={12} />{tp.verifiable} · SHA-256</span>}
+              {doc?.sha256 && <span className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full bg-white/20"><Fingerprint size={12} />{tp.verifiable} · SHA-256</span>}
             </div>
           </div>
           <div className="text-center shrink-0">
@@ -67,18 +67,18 @@ function Hero({ p }: { p: P }) {
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
           <div className="rounded-2xl bg-white/12 ring-1 ring-white/15 p-3">
-            <p className="text-[11px] opacity-80">{tp.score}</p>
+            <p className="text-xs opacity-80">{tp.score}</p>
             <p className="text-3xl font-bold tabular-nums leading-tight">{p.score == null ? '-' : Math.round(p.score)}<span className="text-sm font-medium opacity-70">/100</span></p>
           </div>
           <div className="rounded-2xl bg-white/12 ring-1 ring-white/15 p-3">
-            <p className="text-[11px] opacity-80">{tp.evidenceGrade}</p>
+            <p className="text-xs opacity-80">{tp.evidenceGrade}</p>
             <p className="text-3xl font-bold tabular-nums leading-tight">{ev?.score == null ? '-' : Math.round(ev.score)}<span className="text-sm font-medium opacity-70">/100</span></p>
-            {lk && <p className="text-[11px] font-semibold opacity-90">{ev?.grade ? `${ev.grade} · ` : ''}{tp.levels[lk]}</p>}
+            {lk && <p className="text-xs font-semibold opacity-90">{ev?.grade ? `${ev.grade} · ` : ''}{tp.levels[lk]}</p>}
           </div>
           <div className="col-span-2 rounded-2xl bg-white p-3 text-deep shadow-sm">
-            <p className="text-[11px] text-slate-500 font-medium">{tp.limit}</p>
+            <p className="text-xs text-slate-500 font-medium">{tp.limit}</p>
             <p className="text-2xl md:text-3xl font-bold tabular-nums leading-tight break-all">{vnd(p.suggested_limit)}</p>
-            {p.metrics?.dscr_at_limit != null && <p className={`text-[11px] font-semibold ${p.metrics.dscr_at_limit < 1.25 ? 'text-rose-600' : 'text-emerald-700'}`}>DSCR {num2(p.metrics.dscr_at_limit)}{p.metrics.dscr_at_limit < 1.25 ? ` · ${tp.dscrLow}` : ''}</p>}
+            {p.metrics?.dscr_at_limit != null && <p className={`text-xs font-semibold ${p.metrics.dscr_at_limit < 1.25 ? 'text-rose-600' : 'text-emerald-700'}`}>DSCR {num2(p.metrics.dscr_at_limit)}{p.metrics.dscr_at_limit < 1.25 ? ` · ${tp.dscrLow}` : ''}</p>}
           </div>
         </div>
 
@@ -232,7 +232,7 @@ function EvidenceSection({ ev }: { ev: Evidence }) {
           <p className="text-xs text-muted flex items-center gap-1"><span className="flex-1">{tp.coverage}</span><Hint text={tp.coverageHint} label={tp.coverageHint} /></p>
           <p className="text-2xl font-bold tabular-nums text-deep mt-1">{pct(cov, 0)}</p>
           <div className="mt-2 relative"><Bar v={cov} cls={cov >= 80 ? 'bg-emerald-600' : cov >= 50 ? 'bg-sky-600' : 'bg-amber-500'} label={tp.coverage} /><span className="absolute top-[-3px] h-3.5 w-0.5 bg-slate-500" style={{ left: '80%' }} aria-hidden /></div>
-          <p className="text-[11px] text-muted mt-1 text-right">80%</p>
+          <p className="text-xs text-muted mt-1 text-right">80%</p>
         </div>
         <div className="rounded-2xl bg-slate-50 ring-1 ring-slate-100 p-4">
           <p className="text-xs text-muted">{tp.mix}</p>
@@ -297,7 +297,7 @@ function EvidenceSection({ ev }: { ev: Evidence }) {
 function Improve() {
   const tp = useT().passport
   return (
-    <Card className="no-print bg-gradient-to-br from-blue-50/60 to-white">
+    <Card className="no-print bg-transparent">
       <SectionTitle icon={<Lightbulb size={18} className="text-amber-500" />} title={tp.howImprove} />
       <ol className="list-decimal pl-5 text-sm space-y-1 text-slate-700">{tp.improve.map(s => <li key={s}>{s}</li>)}</ol>
     </Card>

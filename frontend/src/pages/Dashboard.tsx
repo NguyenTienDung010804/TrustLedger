@@ -42,7 +42,7 @@ export default function Dashboard() {
               </div>
               <Card>
                 <div className="flex justify-between text-sm mb-2"><span className="font-semibold">{td.threshold}</span><span className="text-muted tabular-nums">{fpct(d.threshold_pct)}</span></div>
-                <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}><div className={`h-full rounded-full ${pct > 85 ? 'bg-gradient-to-r from-amber-500 to-red-600' : 'bg-gradient-to-r from-primary to-accent'}`} style={{ width: pct + '%' }} /></div>
+                <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden" role="progressbar" aria-valuenow={Math.round(pct)} aria-valuemin={0} aria-valuemax={100}><div className={`h-full rounded-full ${pct > 85 ? 'bg-danger' : 'bg-primary'}`} style={{ width: pct + '%' }} /></div>
                 <p className="text-xs text-muted mt-2 tabular-nums">{vnd(d.revenue_12m)} / {vnd(1e9)}</p>
               </Card>
               {m.length > 0 && <Card><MonthlyChart data={m} /></Card>}
