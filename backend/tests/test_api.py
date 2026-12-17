@@ -215,10 +215,129 @@ def test_health_public_and_errors_vi(client):
     assert client.post(f"{P}/auth/register", json={}).json()["detail"].startswith("Dữ liệu không hợp lệ")
 
 
-def test_login_rate_limit(client):
+def test_login_rate_limit(client, monkeypatch):
+    from app import ratelimit as RL
+    monkeypatch.setenv("RATE_LIMIT_SCALE", "1")
+    RL.reset()
+    xf = {"X-Forwarded-For": "203.0.113.7"}
     for _ in range(10):
-        assert login(client, "nobody@demo.vn", "sai").status_code == 401
-    assert login(client, "nobody@demo.vn", "sai").status_code == 429
+        r = client.post(f"{P}/auth/login", json={"email": "nobody@demo.vn", "password": "sai"}, headers=xf)
+        assert r.status_code == 401
+    r = client.post(f"{P}/auth/login", json={"email": "nobody@demo.vn", "password": "sai"}, headers=xf)
+    assert r.status_code == 429 and r.headers.get("retry-after")
+    # Lockout theo IP + email: người dùng khác IP vẫn đăng nhập được (không khóa được tài khoản demo của người khác)
+    other = {"X-Forwarded-For": "198.51.100.9"}
+    assert client.post(f"{P}/auth/login", json={"email": "nobody@demo.vn", "password": "sai"}, headers=other).status_code == 401
+    ok = client.post(f"{P}/auth/login", json={"email": "cafe@demo.trustledger.app", "password": "Demo1234"}, headers=other)
+    assert ok.status_code == 200
+    # Email không tồn tại không ghi AuditLog
+    with SessionLocal() as db:
+        assert db.query(AuditLog).filter(AuditLog.detail == "nobody@demo.vn").count() == 0
+    RL.reset()
+
+
+def test_register_rate_limit_and_long_password(client, monkeypatch):
+    from app import ratelimit as RL
+    monkeypatch.setenv("RATE_LIMIT_SCALE", "1")
+    RL.reset()
+    xf = {"X-Forwarded-For": "192.0.2.44"}
+    body = {"email": "longpw@example.com", "password": "ạ" * 40, "name": "A", "business_name": "B", "tax_code": "0123456789",
+            "industry_group": 1, "agree": True}
+    r = client.post(f"{P}/auth/register", json=body, headers=xf)
+    assert r.status_code == 422 and "72" in r.json()["detail"]
+    for _ in range(4):
+        client.post(f"{P}/auth/register", json={**body, "password": "x"}, headers=xf)
+    assert client.post(f"{P}/auth/register", json=body, headers=xf).status_code == 429
+    RL.reset()
+
+
+def test_verify_rate_limit_db_backed(client, monkeypatch):
+    from app import ratelimit as RL
+    from app.models import RateHit
+    monkeypatch.setenv("RATE_LIMIT_SCALE", "0.1")  # 30 * 0.1 = 3 lượt/phút
+    RL.reset()
+    xf = {"X-Forwarded-For": "192.0.2.99"}
+    codes = [client.get(f"{P}/verify/TL-2026-NOPE", headers=xf).status_code for _ in range(4)]
+    assert codes == [200, 200, 200, 429]
+    RL.reset()  # xóa bộ nhớ: lớp CSDL vẫn chặn (giống instance serverless khác)
+    assert client.get(f"{P}/verify/TL-2026-NOPE", headers=xf).status_code == 429
+    with SessionLocal() as db:
+        assert db.query(RateHit).filter(RateHit.key.like("verify:192.0.2.99|%")).count() == 1
+
+
+def test_error_messages_localized(client):
+    r = client.get(f"{P}/dashboard", headers={"X-Lang": "en"})
+    assert r.status_code == 401 and r.json()["detail"] == "You are not signed in"
+    assert client.get(f"{P}/dashboard").json()["detail"] == "Chưa đăng nhập"
+    assert client.post(f"{P}/auth/register?lang=en", json={}).json()["detail"].startswith("Invalid input")
+    h = client.get(f"{P}/health")
+    assert h.json() == {"status": "ok"} and h.headers["x-content-type-options"] == "nosniff" and h.headers["cache-control"] == "no-store"
+
+
+def test_idor_other_business_objects(client):
+    a, b = H(client, "cafe@demo.trustledger.app"), H(client, "produce@demo.trustledger.app")
+    tid = client.get(f"{P}/transactions", headers=a).json()["items"][0]["id"]
+    assert client.patch(f"{P}/transactions/{tid}", json={"category": "Khác"}, headers=b).status_code == 404
+    d = client.post(f"{P}/debts", json={"lender": "IDOR Lender", "outstanding": 1000, "monthly_payment": 10, "debt_group": 1}, headers=a)
+    did = d.json()["id"]
+    assert client.delete(f"{P}/debts/{did}", headers=b).status_code == 404
+    assert client.delete(f"{P}/debts/{did}", headers=a).status_code == 200
+    items = client.get(f"{P}/consents", headers=a).json()
+    assert items and client.post(f"{P}/consents/{items[0]['id']}/revoke", headers=b).status_code == 404
+    # Ngân hàng không xem được hồ sơ chưa cấp quyền; hộ kinh doanh không gọi được API ngân hàng
+    bank = H(client, "banker@starbank.demo")
+    assert client.get(f"{P}/bank/profiles/999999", headers=bank).status_code in (403, 404)
+    assert client.get(f"{P}/bank/profiles", headers=a).status_code == 403
+
+
+def test_tampered_token_rejected(client):
+    import jwt
+    forged = jwt.encode({"sub": "1", "role": "bank"}, "trustledger-demo|local", algorithm="HS256")
+    assert client.get(f"{P}/auth/me", headers={"Authorization": "Bearer " + forged}).status_code == 401
+
+
+def test_audit_chain_verify(client):
+    r = client.get(f"{P}/audit/verify", headers=H(client, "cafe@demo.trustledger.app")).json()
+    assert r["ok"] is True and r["checked"] > 0 and r["first_broken_id"] is None
+    with SessionLocal() as db:
+        from app.models import verify_audit_chain
+        a = db.query(AuditLog).order_by(AuditLog.id.desc()).offset(1).first()
+        orig = a.detail
+        a.detail = "tampered"
+        db.commit()
+        bad = verify_audit_chain(db)
+        assert bad["ok"] is False and bad["first_broken_id"] is not None
+        a.detail = orig
+        db.commit()
+    assert verify_audit_chain(SessionLocal())["ok"]
+
+
+def test_simulate_only_for_demo_accounts(client):
+    from app.services import cic as CIC
+    body = {"email": "realowner@example.com", "password": "Strongpass1", "name": "R", "business_name": "Real Shop",
+            "tax_code": "0123456780", "industry_group": 1, "agree": True}
+    tok = client.post(f"{P}/auth/register", json=body).json()["access_token"]
+    h = {"Authorization": "Bearer " + tok}
+    q = client.post(f"{P}/cic/request", json={"consent": True, "consent_version": CIC.CONSENT_VERSION}, headers=h).json()
+    assert q["demo_mode"] is False
+    assert client.post(f"{P}/cic/request/{q['request']['id']}/simulate", headers=h).status_code == 404
+
+
+def test_xlsx_bomb_and_bad_files_rejected(client):
+    import io
+    import zipfile
+    h = H(client, "cafe@demo.trustledger.app")
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("xl/worksheets/sheet1.xml", b"<a>" + b"0" * 40_000_000 + b"</a>")
+    r = client.post(f"{P}/ingest/file", files={"file": ("bomb.xlsx", buf.getvalue(), "application/octet-stream")}, headers=h)
+    assert r.status_code == 422
+    r = client.post(f"{P}/ingest/file", files={"file": ("junk.xlsx", b"not a zip at all", "application/octet-stream")}, headers=h)
+    assert r.status_code == 422
+    deep = b"<a>" * 50000 + b"</a>" * 50000
+    assert client.post(f"{P}/ingest/file", files={"file": ("deep.xml", deep, "text/xml")}, headers=h).status_code == 422
+    many = "Ngay,So tien,Mo ta\n" + "".join(f"2025-01-01,{i + 1000},x{i}\n" for i in range(6000))
+    assert client.post(f"{P}/ingest/file", files={"file": ("many.csv", many.encode(), "text/csv")}, headers=h).status_code == 413
 
 
 def _mk_biz(db, name, kinds):

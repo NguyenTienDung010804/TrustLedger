@@ -32,7 +32,7 @@ def _job_out(j):
 @router.get("/status")
 def status(u: User = Depends(current_hkd), db: Session = Depends(get_db)):
     _opportunistic(db, u)
-    return {"ai": llm.status(), "worker": {"secret_configured": bool(os.getenv("WORKER_SECRET")), "mode": "cron" if os.getenv("WORKER_SECRET") else "inline"}}
+    return {"ai": llm.status(), "worker": {"secret_configured": bool(os.getenv("WORKER_SECRET")), "mode": "cron" if (os.getenv("WORKER_SECRET") or os.getenv("CRON_SECRET")) else "inline"}}
 
 
 class RunIn(BaseModel):
@@ -75,12 +75,20 @@ def tax_ask(body: AskIn, u: User = Depends(current_hkd), db: Session = Depends(g
     return AG.tax_ask(body.question, body.lang)
 
 
-@router.post("/worker")
-def worker(x_worker_secret: str | None = Header(None), db: Session = Depends(get_db)):
-    secret = os.getenv("WORKER_SECRET")
-    if not secret:
-        raise HTTPException(403, "Worker chưa bật (WORKER_SECRET chưa cấu hình); job chạy trực tiếp theo yêu cầu người dùng")
-    if not x_worker_secret or not hmac.compare_digest(x_worker_secret, secret):
-        raise HTTPException(401, "Sai khóa worker")
+def _worker_auth(x_worker_secret: str | None, authorization: str | None):
+    """Chấp nhận X-Worker-Secret (WORKER_SECRET) hoặc Authorization: Bearer <CRON_SECRET> do Vercel Cron gửi."""
+    ws, cs = os.getenv("WORKER_SECRET") or "", os.getenv("CRON_SECRET") or ""
+    if not ws and not cs:
+        raise HTTPException(403, "Worker chưa bật")
+    if ws and x_worker_secret and hmac.compare_digest(x_worker_secret, ws):
+        return
+    if cs and authorization and authorization.startswith("Bearer ") and hmac.compare_digest(authorization[7:], cs):
+        return
+    raise HTTPException(401, "Sai khóa worker")
+
+
+@router.api_route("/worker", methods=["GET", "POST"])
+def worker(x_worker_secret: str | None = Header(None), authorization: str | None = Header(None), db: Session = Depends(get_db)):
+    _worker_auth(x_worker_secret, authorization)
     done = J.process_pending(db, budget_s=J.STEP_BUDGET_S)
     return {"processed": done}

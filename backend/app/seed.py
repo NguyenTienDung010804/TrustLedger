@@ -154,6 +154,9 @@ def cleanup_old_demo(db):
     if bids:
         db.query(Business).filter(Business.id.in_(bids)).delete(synchronize_session=False)
     db.commit()
+    if bids:  # đã xóa nhật ký của tài khoản demo cũ: nối lại chuỗi băm để bước kiểm tra toàn vẹn vẫn đúng
+        from .models import rebuild_audit_chain
+        rebuild_audit_chain(db)
 
 
 def _bank(db, key):

@@ -1,5 +1,6 @@
 import { useMeta } from '../meta'
-import { Link } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { vnd } from '../api'
 import { BookOpen, ShieldCheck, KeyRound, Bot, Camera, FileUp, BadgeCheck, Clock, Eye, Undo2, ArrowRight, Store, Landmark, Check, Sparkles, Layers, SearchCheck, FileCheck2, Lock, Map as MapIcon } from 'lucide-react'
 import Logo from '../components/Logo'
@@ -54,6 +55,13 @@ const secIcons = [KeyRound, Undo2, Clock, Eye]
 export default function Landing() {
   const l = useT().landing, t = useT(), p = t.lp
   useMeta(l.docTitle, l.metaDesc, '/')
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (!hash) return
+    const id = decodeURIComponent(hash.slice(1))
+    const r = requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }))
+    return () => cancelAnimationFrame(r)
+  }, [hash])
   return (
     <div className="min-h-screen bg-white text-slate-900">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 btn btn-primary">{t.common.skip}</a>

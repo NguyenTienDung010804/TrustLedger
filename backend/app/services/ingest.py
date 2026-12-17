@@ -71,30 +71,73 @@ def canon_rows(raw: list[dict]) -> list[dict]:
     return out
 
 
+class FileTooLarge(ValueError):
+    """Tệp có quá nhiều dòng (dừng sớm, không nạp hết vào bộ nhớ)."""
+
+
+XLSX_MAX_UNZIPPED = 30 * 1024 * 1024
+XLSX_MAX_RATIO = 150
+MAX_COLS = 40
+
+
+def _check_zip(data: bytes):
+    """Chống zip bomb: giới hạn tổng dung lượng giải nén và tỉ lệ nén của từng phần."""
+    import zipfile
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        infos = z.infolist()
+        if len(infos) > 500 or sum(i.file_size for i in infos) > XLSX_MAX_UNZIPPED:
+            raise ValueError("Tệp Excel quá lớn sau khi giải nén")
+        for i in infos:
+            if i.file_size > 1_000_000 and i.file_size / max(i.compress_size, 1) > XLSX_MAX_RATIO:
+                raise ValueError("Tệp Excel có cấu trúc bất thường")
+
+
 def read_file(name: str, data: bytes) -> list[dict]:
     low = name.lower()
+    cap = MAX_ROWS + 1
     if low.endswith(".csv"):
+        if b"\x00" in data[:4096]:
+            raise ValueError("Tệp CSV không hợp lệ")
         text = data.decode("utf-8-sig", errors="replace")
         try:
             dialect = csv.Sniffer().sniff(text[:2000], delimiters=",;\t")
         except csv.Error:
             dialect = csv.excel
-        return canon_rows(list(csv.DictReader(io.StringIO(text), dialect=dialect)))
+        rows = []
+        for r in csv.DictReader(io.StringIO(text), dialect=dialect):
+            rows.append(r)
+            if len(rows) > cap:
+                raise FileTooLarge("too many rows")
+        return canon_rows(rows)
     if low.endswith(".xlsx"):
+        if data[:4] != b"PK\x03\x04":
+            raise ValueError("Tệp Excel không hợp lệ")
+        _check_zip(data)
         import openpyxl
-        ws = openpyxl.load_workbook(io.BytesIO(data), data_only=True, read_only=True).active
-        rows = list(ws.iter_rows(values_only=True))
-        if not rows:
-            return []
-        head = [str(h or "") for h in rows[0]]
-        return canon_rows([dict(zip(head, r)) for r in rows[1:]])
+        wb = openpyxl.load_workbook(io.BytesIO(data), data_only=True, read_only=True)
+        try:
+            head, out = None, []
+            for i, r in enumerate(wb.active.iter_rows(values_only=True, max_col=MAX_COLS)):
+                if i > cap:
+                    raise FileTooLarge("too many rows")
+                if head is None:
+                    head = [str(h or "") for h in r]
+                else:
+                    out.append(dict(zip(head, r)))
+        finally:
+            wb.close()
+        return canon_rows(out) if head is not None else []
     if low.endswith(".xml"):
+        if data.lstrip()[:1] != b"<":
+            raise ValueError("Tệp XML không hợp lệ")
         root = ET.fromstring(data)
         raw = []
         for el in root.iter():
             kids = {c.tag.split("}")[-1]: (c.text or "") for c in el if len(c) == 0}
             if len(kids) >= 2 and any(norm(k) in ALIAS["amount"] for k in kids):
                 raw.append(kids)
+                if len(raw) > cap:
+                    raise FileTooLarge("too many rows")
         return canon_rows(raw)
     raise ValueError("Định dạng tệp không được hỗ trợ (chỉ .csv, .xlsx, .xml)")
 

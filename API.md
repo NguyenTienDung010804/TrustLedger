@@ -31,7 +31,7 @@ GET  /passport?lang=vi|en -> {business:{name,tax_code,industry,industry_group},l
      pillars: [{key,name,score,max,weight_pct,reason}]  (5 trụ tài chính max 20, weight_pct 14; trụ "evidence" max 100, weight_pct 30)
      monthly: [{month:'YYYY-MM',income,expense,net}] (12 tháng)
      limit_calc: {rv,ncf,existing_debt_service,pmax,l_rev,l_dscr,haircut,grade_factor,dscr,min_dscr,tenor,rate,cap,limit}
-     document: {id:"TL-YYYY-XXXXXXXX",issued_at,valid_until(+30 ngày),sha256(hex, JSON chuẩn hóa sort_keys, không gồm document/consent),verify_url}
+     document: {id:"TL-YYYY-XXXXXXXXXXXXXXXX (16 hex)",issued_at,valid_until(+30 ngày),sha256(hex, JSON chuẩn hóa sort_keys, không gồm document/consent),verify_url}
        Nội dung không đổi -> dùng lại tài liệu còn hạn (cùng id). verify_url = {PUBLIC_BASE_URL hoặc base của request}/verify/{id}.
      Mọi văn bản (label, reasons, rationale, notes, tên trụ) theo ?lang (mặc định vi; giá trị khác -> 422).
 GET  /passport/pdf?lang=vi|en -> application/pdf (attachment). Ghi audit "passport.pdf" (+ "passport.issue" khi phát hành tài liệu mới).
@@ -58,7 +58,7 @@ POST /bank/profiles/{business_id}/stress {loan_amount,months,rate_pct}   (403 "D
 # PUBLIC (không cần đăng nhập)
 GET  /verify/{doc_id} -> {valid,id,business_name_masked,issued_at,valid_until,sha256,grade,revoked,expired,model_version}
      valid = mã băm khớp payload đã lưu && chưa thu hồi && còn hạn. Mã không tồn tại -> 200 {valid:false,id, các trường khác null, revoked:false}.
-     Giới hạn 30 yêu cầu/phút/IP (429). Frontend: trang /verify/:id.
+     Giới hạn 30 yêu cầu/phút/IP (429, đếm trong CSDL nên dùng chung mọi instance). Frontend: trang /verify/:id.
 Lỗi: mọi lỗi trả {detail} tiếng Việt; 422 kiểm tra dữ liệu: {detail:"Dữ liệu không hợp lệ: <trường>",errors}
 
 # TL-SCORE-3.0 (thay thế mô tả TL-EVID-1.0 ở trên khi có khác biệt). Chi tiết: docs/METHODOLOGY.md
@@ -154,6 +154,16 @@ GET  /agents/cashflow -> {last: job|null, pending: job|null}
 GET  /agents/tax?year=&period=year|Q1..Q4|M1..M12&lang= -> {rate, threshold, year_revenue, exempt, rows[{month, revenue, vat, pit,
      evidence_count, evidence_ids, evidence_link}], totals, flags[], deadlines[], draft{...}, disclaimer}
 POST /agents/tax/ask {question, lang} -> {answer, citations[{id, source}], source: llm|template, disclaimer}
-POST /agents/worker  header X-Worker-Secret -> {processed: [job ids]}   (403 nếu WORKER_SECRET chưa đặt, 401 nếu sai)
+GET|POST /agents/worker  header X-Worker-Secret hoặc Authorization: Bearer <CRON_SECRET> (Vercel Cron) -> {processed: [job ids]}   (403 nếu chưa đặt khóa nào, 401 nếu sai)
 ```
 Biến môi trường: `GROQ_API_KEY`, `GROQ_MODEL`, `CEREBRAS_API_KEY`, `CEREBRAS_MODEL`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_MODEL`, `LLM_TIMEOUT_S`, `WORKER_SECRET`, `REVENUE_EXEMPT`. Không có khóa LLM nào: mọi agent dùng mẫu cố định. Lượt chạy agent và câu hỏi tính vào giới hạn AI 30 lượt/giờ.
+
+## Bảo mật và kiểm toán
+
+GET  /audit/verify  (đã đăng nhập) -> {ok, checked, first_broken_id}   Kiểm tra chuỗi băm của nhật ký kiểm toán.
+GET  /health  (không đăng nhập) -> {status: ok|degraded}
+
+Giới hạn tần suất (429, có header Retry-After): đăng nhập 60 lần/15 phút/IP và 10 lần sai/15 phút cho mỗi cặp IP + email; đăng ký 5 lần/giờ/IP; xác minh 30 lần/phút/IP.
+Ngôn ngữ thông báo lỗi: ?lang=en, header X-Lang: en, hoặc Accept-Language bắt đầu bằng en. Mặc định tiếng Việt.
+Báo cáo CIC tải lên luôn có verified=false (tự khai); trường looks_like_cic cho biết tệp có dấu hiệu báo cáo CIC hay không.
+POST /cic/request/{id}/simulate chỉ dùng được với DEMO_MODE bật và tài khoản demo (@demo.trustledger.app); trường hợp khác trả 404.

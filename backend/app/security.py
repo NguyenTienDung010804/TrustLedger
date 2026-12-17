@@ -6,6 +6,8 @@ from fastapi import Depends, HTTPException
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 import hashlib
+import hmac
+import secrets
 from .db import get_db, DATABASE_URL
 from .models import User
 
@@ -13,6 +15,7 @@ _DEV_SECRET = "dev-secret-change-me-trustledger-v2-32bytes"
 
 
 def _load_secret() -> str:
+    """JWT_SECRET (>= 32 ký tự) bắt buộc khi triển khai. Không bao giờ dùng khóa suy ra từ chuỗi công khai."""
     s = os.getenv("JWT_SECRET") or ""
     if len(s) >= 32:
         return s
@@ -20,12 +23,12 @@ def _load_secret() -> str:
     if url.startswith("sqlite") and not os.getenv("VERCEL"):
         return _DEV_SECRET  # chỉ dùng khi chạy máy cá nhân
     if not url.startswith("sqlite") and "@" in url:
-        # Chưa đặt JWT_SECRET: dẫn xuất từ chuỗi kết nối CSDL (bí mật, không nằm trong repo) để không dùng khóa công khai
-        print("[security] Cảnh báo: chưa đặt JWT_SECRET (>=32 ký tự); dùng khóa dẫn xuất.", flush=True)
-        return hashlib.sha256(("trustledger-jwt|" + url).encode()).hexdigest()
-    # Không làm sập web: dùng khóa dẫn xuất tạm (kém an toàn) và cảnh báo, nên đặt JWT_SECRET thật
-    print("[security] CẢNH BÁO: thiếu JWT_SECRET và DATABASE_URL; dùng khóa tạm chỉ cho demo.", flush=True)
-    return hashlib.sha256(("trustledger-demo|" + os.getenv("VERCEL_PROJECT_ID", "local")).encode()).hexdigest()
+        # Dẫn xuất HMAC từ chuỗi kết nối CSDL (chứa mật khẩu, không nằm trong repo); vẫn nên đặt JWT_SECRET riêng
+        print("[security] Cảnh báo: chưa đặt JWT_SECRET (>=32 ký tự); dùng khóa dẫn xuất từ cấu hình bí mật.", flush=True)
+        return hmac.new(url.encode(), b"trustledger-jwt-v2", hashlib.sha256).hexdigest()
+    # Triển khai mà thiếu cả hai: dùng khóa ngẫu nhiên theo tiến trình (không ai đoán được; phiên hết hạn khi khởi động lại)
+    print("[security] CẢNH BÁO: thiếu JWT_SECRET; dùng khóa ngẫu nhiên tạm thời. Hãy đặt JWT_SECRET.", flush=True)
+    return secrets.token_hex(32)
 
 
 SECRET = _load_secret()
@@ -36,8 +39,18 @@ def hash_pw(p: str) -> str:
     return bcrypt.hashpw(p.encode(), bcrypt.gensalt()).decode()
 
 
+# Băm giả để thời gian phản hồi giống nhau khi email không tồn tại (chống dò tài khoản qua thời gian)
+DUMMY_HASH = bcrypt.hashpw(b"trustledger-dummy-password", bcrypt.gensalt()).decode()
+
+
+def pw_too_long(p: str) -> bool:
+    return len(p.encode()) > 72
+
+
 def verify_pw(p: str, h: str) -> bool:
     try:
+        if pw_too_long(p):
+            return False
         return bcrypt.checkpw(p.encode(), h.encode())
     except Exception:
         return False

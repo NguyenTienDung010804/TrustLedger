@@ -92,17 +92,22 @@ export function Login() {
 
 export function Register() {
   const { register } = useAuth()
-  const ta = useT().auth
+  const t = useT(), ta = t.auth
   const nav = useNavigate()
+  const [sp] = useSearchParams()
+  const planKey = (['free', 'pro', 'business'] as const).find(k => k === sp.get('plan'))
+  const planIdx = planKey ? ['free', 'pro', 'business'].indexOf(planKey) : -1
+  const planName = planIdx >= 0 ? t.pricing.plans[planIdx]?.name : undefined
   const [f, setF] = useState({ name: '', email: '', password: '', business_name: '', tax_code: '', industry_group: 1, agree: false })
   const [err, setErr] = useState(''); const [busy, setBusy] = useState(false)
   const set = (k: string, v: unknown) => setF(p => ({ ...p, [k]: v }))
   const submit = async (ev: FormEvent) => {
     ev.preventDefault(); setBusy(true); setErr('')
-    try { const u = await register(f); nav(homeFor(u), { replace: true }) } catch (x) { setErr((x as Error).message) } finally { setBusy(false) }
+    try { const u = await register(planKey ? { ...f, plan: planKey } : f); nav(homeFor(u), { replace: true }) } catch (x) { setErr((x as Error).message) } finally { setBusy(false) }
   }
   return (
     <Shell title={ta.regTitle} sub={ta.regSub}>
+      {planName && planKey !== 'free' && <p className="mb-3 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-slate-700" role="status"><span className="font-semibold text-primary">{ta.planChosen}: {planName}</span><br />{ta.planNote} <Link to="/pricing" className="text-primary underline">{ta.planChange}</Link></p>}
       <form onSubmit={submit} className="space-y-3">
         <Field id="r-name" label={ta.name} autoComplete="name" value={f.name} onChange={e => set('name', e.target.value)} required />
         <Field id="r-email" label={ta.email} type="email" autoComplete="email" value={f.email} onChange={e => set('email', e.target.value)} required />

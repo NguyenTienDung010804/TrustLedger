@@ -12,6 +12,7 @@ from .db import Base, engine, SessionLocal, ensure_schema, migrate, DATABASE_URL
 from . import models  # noqa
 from .seed import seed
 from .routers import auth, hkd, bank, public, agents
+from .errors import request_lang, translate, FIELD_EN
 
 log = logging.getLogger("trustledger")
 _BOOTED = False
@@ -60,14 +61,19 @@ FIELD_VI = {"email": "Email", "password": "Mật khẩu", "name": "Họ tên", "
 @app.exception_handler(RequestValidationError)
 async def _validation(request: Request, exc: RequestValidationError):
     errs = exc.errors()
+    lang = request_lang(request)
     fields = []
     for e in errs:
         loc = [str(x) for x in e.get("loc", []) if not isinstance(x, int) and x not in ("body", "query", "path")]
-        f = FIELD_VI.get(loc[-1], loc[-1]) if loc else "yêu cầu"
+        if lang == "en":
+            f = FIELD_EN.get(loc[-1], loc[-1]) if loc else "request"
+        else:
+            f = FIELD_VI.get(loc[-1], loc[-1]) if loc else "yêu cầu"
         if f not in fields:
             fields.append(f)
     clean = [{"loc": e.get("loc"), "type": e.get("type")} for e in errs]
-    return JSONResponse(status_code=422, content={"detail": "Dữ liệu không hợp lệ: " + ", ".join(fields or ["yêu cầu"]), "errors": clean})
+    head = "Invalid input: " if lang == "en" else "Dữ liệu không hợp lệ: "
+    return JSONResponse(status_code=422, content={"detail": head + ", ".join(fields or ["request" if lang == "en" else "yêu cầu"]), "errors": clean})
 
 
 @app.exception_handler(StarletteHTTPException)
@@ -77,13 +83,29 @@ async def _http(request: Request, exc: StarletteHTTPException):
         d = "Không tìm thấy"
     elif exc.status_code == 405:
         d = "Phương thức không hỗ trợ"
-    return JSONResponse(status_code=exc.status_code, content={"detail": d}, headers=getattr(exc, "headers", None))
+    return JSONResponse(status_code=exc.status_code, content={"detail": translate(d, request_lang(request))},
+                        headers=getattr(exc, "headers", None))
 
 
 @app.exception_handler(Exception)
 async def _any(request: Request, exc: Exception):
     print("[error] " + "".join(traceback.format_exception(exc))[-2000:], flush=True)
-    return JSONResponse(status_code=500, content={"detail": "Hệ thống đang bận, vui lòng thử lại"})
+    return JSONResponse(status_code=500, content={"detail": translate("Hệ thống đang bận, vui lòng thử lại", request_lang(request))})
+
+
+API_HEADERS = {"X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "Referrer-Policy": "strict-origin-when-cross-origin",
+               "Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Cross-Origin-Resource-Policy": "same-origin",
+               "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'"}
+
+
+@app.middleware("http")
+async def _security_headers(request: Request, call_next):
+    resp = await call_next(request)
+    for k, v in API_HEADERS.items():
+        if k == "Cache-Control" and k.lower() in resp.headers:
+            continue  # giữ chính sách cache riêng nếu endpoint đã đặt
+        resp.headers.setdefault(k, v)
+    return resp
 
 
 for r in (auth.router, hkd.router, bank.router, public.router, agents.router):

@@ -5,3 +5,11 @@ __pycache__/
 *.db
 .env
 .vercel
+*.db.bak*
+*.tsbuildinfo
+.DS_Store
+*.log
+.env.*
+!.env.example
+.pytest_cache/
+docs/NIGHT_REPORT.md

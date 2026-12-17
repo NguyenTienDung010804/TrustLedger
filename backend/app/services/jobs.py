@@ -49,9 +49,11 @@ def run_one(db, j: Job) -> Job:
         j.result_json = json.dumps(res, ensure_ascii=False, default=str)
         j.status, j.error = "done", None
     except Exception as e:  # lưu lỗi gọn, không lộ chi tiết
+        jid = j.id
         db.rollback()
-        j = db.get(Job, j.id)
-        j.status, j.error = "error", f"{type(e).__name__}: {e}"[:400]
+        j = db.get(Job, jid)
+        print(f"[jobs] job {j.id} ({j.kind}) lỗi: {type(e).__name__}: {str(e)[:300]}", flush=True)
+        j.status, j.error = "error", "job_failed"  # không trả chi tiết nội bộ cho người dùng
     j.finished_at = now_utc()
     db.commit()
     return j

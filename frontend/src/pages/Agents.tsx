@@ -172,7 +172,7 @@ function TaxAgent() {
         {err && <p role="alert" className="text-sm text-rose-700 mt-2">{err}</p>}
         {ans && <div className="mt-3 text-sm space-y-2" aria-live="polite">
           <p className="leading-relaxed">{ans.answer}</p>
-          <p className="text-xs text-muted">{ta.citations}: {ans.citations.map(c => <a key={c.id} href={c.source} target="_blank" rel="noreferrer" className="underline mr-2">[{c.id}]</a>)}</p>
+          <p className="text-xs text-muted">{ta.citations}: {ans.citations.map(c => /^https?:\/\//i.test(String(c.source || '')) ? <a key={c.id} href={c.source} target="_blank" rel="noopener noreferrer" className="underline mr-2">[{c.id}]</a> : <span key={c.id} className="mr-2" title={String(c.source || '')}>[{c.id}]</span>)}</p>
           <p className="text-xs text-muted">{ans.disclaimer}</p>
         </div>}
       </Card>

@@ -72,8 +72,10 @@ const vi = {
     product: 'Sản phẩm', tryIt: 'Dùng thử', legal: 'Pháp lý', terms: 'Điều khoản', privacy: 'Quyền riêng tư', contact: 'Liên hệ', support: 'Hỗ trợ hộ kinh doanh', partner: 'Hợp tác ngân hàng',
     rights: 'Bảo lưu mọi quyền.',
   },
+  notFound: { title: 'Không tìm thấy trang', body: 'Đường dẫn này không tồn tại hoặc đã được chuyển đi.', home: 'Về trang chủ', app: 'Mở bảng điều khiển', docTitle: 'Không tìm thấy trang | TrustLedger' },
   auth: {
     home: 'Trang chủ TrustLedger',
+    planChosen: 'Gói đã chọn', planNote: 'Tài khoản bắt đầu ở gói Miễn phí; gói trả phí sẽ được kích hoạt khi mở thanh toán VietQR.', planChange: 'Đổi gói',
     loginTitle: 'Đăng nhập', loginSub: 'Chào mừng trở lại TrustLedger',
     demoTitle: 'Dùng thử 1 chạm', demoSub: 'Tài khoản demo có sẵn 12 tháng dữ liệu',
     demoCafe: 'Corner Brew Coffee (cà phê)', demoFarm: 'Green Valley Produce (nông sản)', demoFashion: 'Urban Thread Boutique (thời trang)', demoBankA: 'Green Bank (Demo)', demoBankB: 'Star Bank (Demo)',

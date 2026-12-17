@@ -13,3 +13,4 @@ defusedxml
 fpdf2
 segno
 httpx
+pypdf>=4

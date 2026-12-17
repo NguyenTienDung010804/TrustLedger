@@ -620,7 +620,13 @@ def canonical(payload: dict) -> str:
 
 def base_url(request) -> str:
     env = (os.getenv("PUBLIC_BASE_URL") or "").rstrip("/")
-    return env or str(request.base_url).rstrip("/")
+    if env:
+        return env
+    # Trên Vercel không tin header Host do client gửi: dùng tên miền production do Vercel cấp
+    prod = os.getenv("VERCEL_PROJECT_PRODUCTION_URL") or os.getenv("VERCEL_URL")
+    if prod:
+        return "https://" + prod.strip().removeprefix("https://").rstrip("/")
+    return str(request.base_url).rstrip("/")
 
 
 def issue(db, bid, payload: dict, request, actor_id=None, action=None) -> dict:
@@ -642,7 +648,7 @@ def issue(db, bid, payload: dict, request, actor_id=None, action=None) -> dict:
     if not doc:
         prev = (db.query(PassportDocument).filter(PassportDocument.business_id == bid)
                 .order_by(PassportDocument.issued_at.desc()).first())
-        doc = PassportDocument(id=f"TL-{now.year}-{secrets.token_hex(4).upper()}", business_id=bid, lang=payload.get("lang", "vi"),
+        doc = PassportDocument(id=f"TL-{now.year}-{secrets.token_hex(8).upper()}", business_id=bid, lang=payload.get("lang", "vi"),
                                payload_json=body, sha256=sha, issued_at=now.replace(microsecond=0),
                                valid_until=(now + timedelta(days=VALID_DAYS)).replace(microsecond=0),
                                model_version=METHODOLOGY_VERSION, params_hash=PARAMS_HASH, prev_id=prev.id if prev else None)

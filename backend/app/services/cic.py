@@ -153,7 +153,16 @@ def extract_text(data: bytes) -> str:
         return ""
     try:
         r = PdfReader(io.BytesIO(data))
-        return "\n".join((p.extract_text() or "") for p in r.pages[:10])
+        if len(r.pages) > 50:  # báo cáo CIC chỉ vài trang; tệp quá dài coi như không đọc được
+            return ""
+        out, total = [], 0
+        for p in r.pages[:10]:
+            t_ = (p.extract_text() or "")[:100_000]
+            out.append(t_)
+            total += len(t_)
+            if total > 200_000:
+                break
+        return "\n".join(out)[:200_000]
     except Exception:
         return ""
 

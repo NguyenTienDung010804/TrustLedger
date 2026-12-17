@@ -10,13 +10,23 @@ export class ApiError extends Error {
   constructor(status: number, msg: string) { super(msg); this.status = status }
 }
 
-export const getToken = () => localStorage.getItem('tl_token')
+/** Seconds-since-epoch expiry from a JWT payload, or null if unreadable. */
+const jwtExp = (t: string): number | null => {
+  try { const b = t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); const e = JSON.parse(atob(b)).exp; return typeof e === 'number' ? e : null } catch { return null }
+}
+export const getToken = () => {
+  const t = localStorage.getItem('tl_token')
+  if (!t) return null
+  const exp = jwtExp(t)
+  if (exp == null || exp * 1000 <= Date.now()) { clearSession(); return null }
+  return t
+}
 export const setSession = (token: string, user: User) => { localStorage.setItem('tl_token', token); localStorage.setItem('tl_user', JSON.stringify(user)) }
 export const clearSession = () => { localStorage.removeItem('tl_token'); localStorage.removeItem('tl_user') }
-export const getStoredUser = (): User | null => { try { return JSON.parse(localStorage.getItem('tl_user') || 'null') } catch { return null } }
+export const getStoredUser = (): User | null => { if (!getToken()) return null; try { return JSON.parse(localStorage.getItem('tl_user') || 'null') } catch { return null } }
 
 export async function api<T = any>(path: string, opts: { method?: string; body?: unknown; form?: FormData; signal?: AbortSignal } = {}): Promise<T> {
-  const headers: Record<string, string> = { 'Accept-Language': getLang() }
+  const headers: Record<string, string> = { 'Accept-Language': getLang(), 'X-Lang': getLang() }
   const t = getToken()
   if (t) headers.Authorization = `Bearer ${t}`
   let body: BodyInit | undefined
@@ -80,7 +90,7 @@ export const daysLeft = (d?: string | null) => d ? Math.max(0, Math.ceil((+parse
 
 /** Download a binary endpoint with the auth header and save it as a file. */
 export async function downloadFile(path: string, filename: string) {
-  const headers: Record<string, string> = { 'Accept-Language': getLang() }
+  const headers: Record<string, string> = { 'Accept-Language': getLang(), 'X-Lang': getLang() }
   const t = getToken()
   if (t) headers.Authorization = `Bearer ${t}`
   let res: Response

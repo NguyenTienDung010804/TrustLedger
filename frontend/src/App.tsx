@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react'
-import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
+import { Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Guard, useAuth } from './auth'
 import Landing from './pages/Landing'
 import { Login, Register } from './pages/AuthPages'
@@ -22,6 +22,7 @@ const BankHome = lazy(() => loaders['/bank']().then(m => ({ default: m.BankHome 
 const Pricing = lazy(() => import('./pages/Pricing'))
 const Investors = lazy(() => import('./pages/Investors'))
 const Verify = lazy(() => import('./pages/Verify'))
+const NotFound = lazy(() => import('./pages/NotFound'))
 const BankDetail = lazy(() => loaders['/bank']().then(m => ({ default: m.BankDetail })))
 
 function SessionWatcher() {
@@ -69,7 +70,7 @@ export default function App() {
             <Route index element={<BankHome />} />
             <Route path=":id" element={<BankDetail />} />
           </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
     </ErrorBoundary>

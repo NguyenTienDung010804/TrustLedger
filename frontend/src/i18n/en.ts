@@ -74,8 +74,10 @@ const en: Dict = {
     product: 'Product', tryIt: 'Try it', legal: 'Legal', terms: 'Terms', privacy: 'Privacy', contact: 'Contact', support: 'Business support', partner: 'Bank partnerships',
     rights: 'All rights reserved.',
   },
+  notFound: { title: 'Page not found', body: 'This link does not exist or has moved.', home: 'Back to home', app: 'Open dashboard', docTitle: 'Page not found | TrustLedger' },
   auth: {
     home: 'TrustLedger home',
+    planChosen: 'Selected plan', planNote: 'Your account starts on Free; the paid plan is activated once VietQR payment opens.', planChange: 'Change plan',
     loginTitle: 'Sign in', loginSub: 'Welcome back to TrustLedger',
     demoTitle: 'One-tap demo', demoSub: 'Demo accounts come with 12 months of data',
     demoCafe: 'Corner Brew Coffee', demoFarm: 'Green Valley Produce', demoFashion: 'Urban Thread Boutique', demoBankA: 'Green Bank (Demo)', demoBankB: 'Star Bank (Demo)',

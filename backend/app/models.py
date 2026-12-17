@@ -97,6 +97,14 @@ class AuditLog(Base):
     prev_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
 
 
+class RateHit(Base):
+    """Bộ đếm giới hạn tần suất dùng chung giữa các instance serverless (cửa sổ cố định)."""
+    __tablename__ = "rate_hits"
+    key: Mapped[str] = mapped_column(String(200), primary_key=True)
+    count: Mapped[int] = mapped_column(Integer, default=0)
+    expires_at: Mapped[datetime] = mapped_column(DateTime, index=True)
+
+
 class PassportDocument(Base):
     """Hộ chiếu tín dụng đã phát hành: lưu payload + SHA-256 để trang /verify đối chiếu."""
     __tablename__ = "passport_documents"
@@ -184,6 +192,29 @@ def _chain_audit(session, flush_context, instances):
         o.at = o.at.replace(microsecond=0)
         o.prev_hash = prev
         prev = audit_hash(prev, o)
+
+
+def verify_audit_chain(db, limit: int = 200_000) -> dict:
+    """Duyệt nhật ký theo id, tính lại băm. Trả {ok, checked, first_broken_id}."""
+    prev, checked = None, 0
+    q = db.query(AuditLog).order_by(AuditLog.id).yield_per(1000)
+    for a in q.limit(limit):
+        expect = "genesis" if prev is None else audit_hash(prev.prev_hash, prev)
+        if a.prev_hash is not None and a.prev_hash != expect:
+            return {"ok": False, "checked": checked, "first_broken_id": a.id}
+        if a.prev_hash is None and prev is not None:
+            return {"ok": False, "checked": checked, "first_broken_id": a.id}
+        prev, checked = a, checked + 1
+    return {"ok": True, "checked": checked, "first_broken_id": None}
+
+
+def rebuild_audit_chain(db):
+    """Chỉ dùng khi dọn dữ liệu demo cũ: nối lại chuỗi băm theo thứ tự id sau khi xóa bản ghi demo."""
+    prev = None
+    for a in db.query(AuditLog).order_by(AuditLog.id).all():
+        a.prev_hash = "genesis" if prev is None else audit_hash(prev.prev_hash, prev)
+        prev = a
+    db.commit()
 
 
 from sqlalchemy import event as _event  # noqa: E402

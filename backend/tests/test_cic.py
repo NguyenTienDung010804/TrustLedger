@@ -144,7 +144,7 @@ def test_api_upload_manual_request_delete(client):
     good = _pdf(["TRUNG TAM THONG TIN TIN DUNG QUOC GIA (CIC)", f"Ngay bao cao: {d.strftime('%d/%m/%Y')}", "Diem tin dung: 640",
                  "Nhom no cao nhat: 1", "Tong du no: 0", "So to chuc tin dung: 0", "No xau 5 nam: Khong"])
     r = client.post(f"{P}/cic/upload", files={"file": ("cic.pdf", good, "application/pdf")}, headers=h).json()
-    assert r["parsed_ok"] and r["verified"] and r["cic"]["status"] == "verified" and r["report"]["file_sha256"]
+    assert r["parsed_ok"] and not r["verified"] and r["looks_like_cic"] and r["cic"]["status"] == "self_reported" and r["report"]["file_sha256"]
     client.delete(f"{P}/cic/{r['report']['id']}", headers=h)
     bad = _pdf(["Hello world"])
     r = client.post(f"{P}/cic/upload", files={"file": ("x.pdf", bad, "application/pdf")}, headers=h).json()

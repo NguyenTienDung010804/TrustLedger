@@ -21,7 +21,7 @@ AI_LIMIT_PER_HOUR = 30
 @router.get("/health")
 def health(cred: HTTPAuthorizationCredentials = Depends(bearer), db: Session = Depends(get_db)):
     import os
-    base = {"status": "degraded" if os.getenv("BOOT_ERROR") else "ok", "db": engine.dialect.name}
+    base = {"status": "degraded" if os.getenv("BOOT_ERROR") else "ok"}
     if not cred:
         return base
     u = current_user(cred, db)
@@ -85,9 +85,15 @@ async def ingest_file(file: UploadFile = File(...), u: User = Depends(current_hk
         raise HTTPException(413, "Tệp quá lớn (tối đa 2 MB)")
     try:
         rows = I.read_file(file.filename or "", data)
+    except I.FileTooLarge:
+        raise HTTPException(413, f"Tệp có quá nhiều dòng (tối đa {I.MAX_ROWS})")
     except ValueError as e:
+        if type(e).__module__.startswith(("defusedxml", "xml")):  # XXE, entity bomb: không lộ chi tiết parser
+            print(f"[ingest] XML bị chặn: {type(e).__name__}", flush=True)
+            raise HTTPException(422, "Không đọc được tệp, vui lòng kiểm tra định dạng")
         raise HTTPException(422, str(e))
-    except Exception:
+    except Exception as e:  # tệp hỏng, zip bomb, XML lồng quá sâu...: không lộ chi tiết
+        print(f"[ingest] tệp không hợp lệ: {type(e).__name__}", flush=True)
         raise HTTPException(422, "Không đọc được tệp, vui lòng kiểm tra định dạng")
     if not rows:
         raise HTTPException(422, "Không tìm thấy cột Ngày và Số tiền trong tệp")
@@ -450,7 +456,12 @@ def chat(body: ChatIn, u: User = Depends(current_hkd), db: Session = Depends(get
 MAX_CIC_PDF = 5 * 1024 * 1024
 
 
-def _cic_state(db, bid, lang):
+def _demo_user(u: User | None) -> bool:
+    from ..seed import DOMAIN
+    return bool(u and (u.email or "").lower().endswith("@" + DOMAIN))
+
+
+def _cic_state(db, bid, lang, u: User | None = None):
     from ..i18n import t
     from ..services import cic as CIC
     from ..models import CicReport
@@ -460,7 +471,7 @@ def _cic_state(db, bid, lang):
             "reports": [PS.cic_out(r) for r in rows if r.source != "assisted" or r.request_status == "done"],
             "requests": [PS.cic_out(r) for r in rows if r.source == "assisted"],
             "consent_version": CIC.CONSENT_VERSION, "consent_text": t(lang, "cic.consent"), "privacy_note": t(lang, "cic.privacy"),
-            "max_age_days": CIC.MAX_AGE_DAYS, "demo_mode": CIC.demo_mode()}
+            "max_age_days": CIC.MAX_AGE_DAYS, "demo_mode": CIC.demo_mode() and _demo_user(u)}
 
 
 def _own_cic(db, bid, rid):
@@ -473,13 +484,13 @@ def _own_cic(db, bid, rid):
 
 @router.get("/cic")
 def get_cic(lang: str = LANG_Q, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
-    return _cic_state(db, u.business_id, lang)
+    return _cic_state(db, u.business_id, lang, u)
 
 
 @router.post("/cic/upload")
 async def cic_upload(file: UploadFile = File(...), lang: str = LANG_Q, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
-    """Tải PDF báo cáo CIC do chủ hộ tự tra cứu. Đọc được và nhất quán: verified=true (bằng chứng A-);
-    không đọc được: tạo bản nháp, chủ hộ xác nhận số liệu qua POST /cic/manual với report_id (verified=false, hạng B)."""
+    """Tải PDF báo cáo CIC do chủ hộ tự tra cứu. Tệp tải lên KHÔNG có chữ ký số được kiểm chứng nên luôn verified=false
+    (tính là tự khai); đọc được thì điền sẵn số liệu, không đọc được thì chủ hộ xác nhận qua POST /cic/manual với report_id."""
     import hashlib
     from ..services import cic as CIC
     from ..models import CicReport
@@ -500,15 +511,15 @@ async def cic_upload(file: UploadFile = File(...), lang: str = LANG_Q, u: User =
     for k in ("cic_score", "score_band", "debt_group", "total_outstanding", "monthly_debt_service", "lenders_count"):
         setattr(r, k, f.get(k))
     r.has_bad_debt_5y, r.card_overdue = bool(f.get("has_bad_debt_5y")), bool(f.get("card_overdue"))
-    r.parsed_ok, r.verified = res["parsed_ok"], res["verified"]
+    r.parsed_ok, r.verified = res["parsed_ok"], False  # không tin tệp do người dùng tải lên là "đã xác thực"
     if not res["parsed_ok"]:
         r.debt_group = None  # chưa đủ số liệu: chưa được tính cho đến khi chủ hộ xác nhận
     db.flush()
     db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="cic.upload",
-                    detail=f"Tải báo cáo CIC #{r.id} (đọc được: {'có' if res['parsed_ok'] else 'không'}, xác thực: {'có' if res['verified'] else 'không'})"))
+                    detail=f"Tải báo cáo CIC #{r.id} (đọc được: {'có' if res['parsed_ok'] else 'không'}, dấu hiệu CIC: {'có' if res['verified'] else 'không'})"))
     db.commit()
-    return {"report": PS.cic_out(r), "parsed_ok": res["parsed_ok"], "verified": res["verified"], "missing": res["missing"],
-            "needs_confirmation": not res["parsed_ok"], "prefill": f, **_cic_state(db, u.business_id, lang)}
+    return {"report": PS.cic_out(r), "parsed_ok": res["parsed_ok"], "verified": False, "looks_like_cic": res["verified"], "missing": res["missing"],
+            "needs_confirmation": not res["parsed_ok"], "prefill": f, **_cic_state(db, u.business_id, lang, u)}
 
 
 def date_or_none(v):
@@ -554,7 +565,7 @@ def cic_manual(body: CicManualIn, lang: str = LANG_Q, u: User = Depends(current_
     db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="cic.manual",
                     detail=f"Nhập số liệu CIC #{r.id}: nhóm {r.debt_group}, ngày {rd.isoformat()}"))
     db.commit()
-    return {"report": PS.cic_out(r), **_cic_state(db, u.business_id, lang)}
+    return {"report": PS.cic_out(r), **_cic_state(db, u.business_id, lang, u)}
 
 
 class CicRequestIn(BaseModel):
@@ -582,15 +593,15 @@ def cic_request(body: CicRequestIn, lang: str = LANG_Q, u: User = Depends(curren
     db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="cic.request",
                     detail=f"Yêu cầu tra cứu CIC hỗ trợ #{r.id}, đồng ý {body.consent_version}"))
     db.commit()
-    return {"request": PS.cic_out(r), **_cic_state(db, u.business_id, lang)}
+    return {"request": PS.cic_out(r), **_cic_state(db, u.business_id, lang, u)}
 
 
 @router.post("/cic/request/{rid}/simulate")
 def cic_request_simulate(rid: int, lang: str = LANG_Q, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
     """Chỉ ở DEMO_MODE: mô phỏng đối tác hoàn tất tra cứu (pending -> processing -> done). Số liệu suy ra từ khai báo nợ."""
     from ..services import cic as CIC
-    if not CIC.demo_mode():
-        raise HTTPException(404, "Not found")
+    if not CIC.demo_mode() or not _demo_user(u):  # chỉ tài khoản demo mới mô phỏng được kết quả tra cứu
+        raise HTTPException(404, "Không tìm thấy")
     r = _own_cic(db, u.business_id, rid)
     if r.source != "assisted" or r.request_status not in ("pending", "processing"):
         raise HTTPException(409, "Yêu cầu không ở trạng thái chờ")
@@ -608,7 +619,7 @@ def cic_request_simulate(rid: int, lang: str = LANG_Q, u: User = Depends(current
     db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="cic.request_status",
                     detail=f"Yêu cầu CIC #{r.id}: {r.request_status} (demo)"))
     db.commit()
-    return {"request": PS.cic_out(r), **_cic_state(db, u.business_id, lang)}
+    return {"request": PS.cic_out(r), **_cic_state(db, u.business_id, lang, u)}
 
 
 @router.delete("/cic/{rid}")
@@ -617,4 +628,13 @@ def cic_delete(rid: int, lang: str = LANG_Q, u: User = Depends(current_hkd), db:
     db.delete(r)
     db.add(AuditLog(actor_user_id=u.id, business_id=u.business_id, action="cic.delete", detail=f"Xóa báo cáo/yêu cầu CIC #{rid}"))
     db.commit()
-    return {"deleted": rid, **_cic_state(db, u.business_id, lang)}
+    return {"deleted": rid, **_cic_state(db, u.business_id, lang, u)}
+
+
+@router.get("/audit/verify")
+def audit_verify(u: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Kiểm tra toàn vẹn chuỗi băm của nhật ký (chỉ trả kết quả, không lộ nội dung nhật ký của người khác)."""
+    from ..models import verify_audit_chain
+    from .. import ratelimit as RL
+    RL.hit(db, None, "audit_verify", 20, 3600, ident=str(u.id))
+    return verify_audit_chain(db)

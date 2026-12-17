@@ -14,3 +14,4 @@ psycopg[binary]
 defusedxml
 fpdf2
 segno
+pypdf>=4
