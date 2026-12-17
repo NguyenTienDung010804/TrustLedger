@@ -1,19 +1,20 @@
 import { useMeta } from '../meta'
 import { useEffect, useState, type FormEvent, type ReactNode, type InputHTMLAttributes } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { Coffee, Sprout, Shirt, Landmark, Eye, EyeOff, ArrowRight } from 'lucide-react'
+import { Eye, EyeOff, ArrowRight } from 'lucide-react'
 import Logo from '../components/Logo'
+import Icon3D from '../components/Icon3D'
 import { Spinner } from '../components/ui'
 import { useAuth, homeFor } from '../auth'
 import { LangSwitch, useT } from '../i18n'
 import type { Dict } from '../i18n/vi'
 
 const demos = (a: Dict['auth']) => [
-  { e: 'cafe@demo.trustledger.app', l: a.demoCafe, bank: false, i: Coffee },
-  { e: 'produce@demo.trustledger.app', l: a.demoFarm, bank: false, i: Sprout },
-  { e: 'fashion@demo.trustledger.app', l: a.demoFashion, bank: false, i: Shirt },
-  { e: 'banker@greenbank.demo', l: a.demoBankA, bank: true, i: Landmark },
-  { e: 'banker@starbank.demo', l: a.demoBankB, bank: true, i: Landmark },
+  { e: 'cafe@demo.trustledger.app', l: a.demoCafe, bank: false, i: 'cafe' as const },
+  { e: 'produce@demo.trustledger.app', l: a.demoFarm, bank: false, i: 'produce' as const },
+  { e: 'fashion@demo.trustledger.app', l: a.demoFashion, bank: false, i: 'fashion' as const },
+  { e: 'banker@greenbank.demo', l: a.demoBankA, bank: true, i: 'bank' as const },
+  { e: 'banker@starbank.demo', l: a.demoBankB, bank: true, i: 'bank' as const },
 ]
 
 const Shell = ({ children, title, sub }: { children: ReactNode; title: string; sub?: string }) => {
@@ -73,7 +74,7 @@ export function Login() {
         <p className="text-xs text-muted mb-2">{ta.demoSub}</p>
         <div className="grid gap-2">{demos(ta).map(d => (
           <button key={d.e} disabled={!!busy} onClick={() => go(d.e, 'Demo1234', d.e)} className="group flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-left hover:border-primary hover:bg-blue-50/50 transition-colors disabled:opacity-60">
-            <span className={`h-9 w-9 rounded-lg grid place-items-center shrink-0 ${!d.bank ? 'bg-blue-50 text-primary' : 'bg-emerald-50 text-emerald-700'}`}><d.i size={18} /></span>
+            <Icon3D name={d.i} size={40} />
             <span className="flex-1 min-w-0"><span className="block text-sm font-semibold">{d.l}</span><span className="block text-xs text-slate-600">{d.bank ? ta.roleBank : ta.roleHkd} · {d.e}</span></span>
             {busy === d.e ? <Spinner className="h-4 w-4 text-primary" /> : <ArrowRight size={16} className="text-slate-400 group-hover:text-primary" />}
           </button>))}</div>

@@ -8,7 +8,6 @@ import os
 import re
 import time
 import logging
-import httpx
 
 log = logging.getLogger("trustledger.llm")
 
@@ -75,7 +74,7 @@ def timeout_s() -> float:
 
 
 def complete(messages: list[dict], max_tokens: int = 400, temperature: float = 0.2, names: list[str] | None = None,
-             transport: httpx.BaseTransport | None = None) -> dict | None:
+             transport=None) -> dict | None:
     """Gọi chuỗi nhà cung cấp. Trả {"text", "provider", "model", "latency_ms"} hoặc None nếu không có/không gọi được."""
     ps = providers()
     if not ps:
@@ -95,6 +94,7 @@ def complete(messages: list[dict], max_tokens: int = 400, temperature: float = 0
     for p in ps:
         t0 = time.monotonic()
         try:
+            import httpx  # nạp muộn: chỉ khi thật sự gọi LLM (giảm thời gian khởi động lạnh)
             with httpx.Client(timeout=timeout_s(), transport=transport) as c:
                 r = c.post(p["base"] + "/chat/completions", headers={"Authorization": "Bearer " + p["key"]},
                            json={"model": p["model"], "messages": safe, "max_tokens": max_tokens, "temperature": temperature})

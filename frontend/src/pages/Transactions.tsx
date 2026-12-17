@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { AlertTriangle, Search, Receipt } from 'lucide-react'
+import Icon3D from '../components/Icon3D'
+import { AlertTriangle, Search } from 'lucide-react'
 import { Card, PageTitle, Skeleton, useFetch, ErrorBox, EmptyState, Badge, Spinner, useToast, invalidate } from '../components/ui'
 import { api, fdate, num, vnd, type Tx } from '../api'
 import { useT } from '../i18n'
@@ -35,8 +36,8 @@ export default function Transactions() {
       {f.data && (
         <Card className={`!p-2 md:!p-4 transition-opacity ${f.loading ? 'opacity-60' : ''}`}>
           {f.data.items.length === 0 && (dq
-            ? <EmptyState icon={<Search size={22} />} title={tt.notFound} hint={tt.tryOther} />
-            : <EmptyState icon={<Receipt size={22} />} title={tt.empty} hint={tt.emptyHint} to="/app/upload" cta={tt.cta} />)}
+            ? <EmptyState icon={<Icon3D name="evidence" size={60} />} title={tt.notFound} hint={tt.tryOther} />
+            : <EmptyState icon={<Icon3D name="receipt" size={60} />} title={tt.empty} hint={tt.emptyHint} to="/app/upload" cta={tt.cta} />)}
           {f.data.items.map(t => (
             <div key={t.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2.5 px-2 border-b border-slate-100 last:border-0">
               <div className="min-w-0 flex-1 basis-48">

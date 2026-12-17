@@ -8,7 +8,24 @@ import { getDict } from '../i18n/store'
 export const Skeleton = ({ className = 'h-24' }: { className?: string }) => <div className={`skeleton ${className}`} aria-hidden />
 
 /* ---------- data fetching with cache, abort, background revalidation ---------- */
-const cache = new Map<string, unknown>()
+// In-memory cache mirrored to sessionStorage so a reload or revisit renders instantly (stale-while-revalidate)
+const SS = 'tl_swr:'
+const cache = {
+  m: new Map<string, unknown>(),
+  has(k: string) { return this.get(k) !== undefined },
+  get(k: string) {
+    if (this.m.has(k)) return this.m.get(k)
+    try { const r = sessionStorage.getItem(SS + k); if (r != null) { const v = JSON.parse(r); this.m.set(k, v); return v } } catch { /* ignore */ }
+    return undefined
+  },
+  set(k: string, v: unknown) {
+    this.m.set(k, v)
+    try { const j = JSON.stringify(v); if (j.length < 400_000) sessionStorage.setItem(SS + k, j) } catch { /* quota */ }
+  },
+  delete(k: string) { this.m.delete(k); try { sessionStorage.removeItem(SS + k) } catch { /* ignore */ } },
+  keys() { const ks = new Set(this.m.keys()); try { for (let i = 0; i < sessionStorage.length; i++) { const k = sessionStorage.key(i); if (k?.startsWith(SS)) ks.add(k.slice(SS.length)) } } catch { /* ignore */ } return ks },
+  clear() { for (const k of this.keys()) this.delete(k); if ('caches' in window) caches.delete('tl-api').catch(() => {}) },
+}
 const inflight = new Map<string, Promise<unknown>>()
 
 export function prefetch(path: string) {
@@ -22,7 +39,7 @@ export const clearCache = () => cache.clear()
 export function useFetch<T>(path: string | null) {
   const [data, setDataState] = useState<T | null>(() => (path ? (cache.get(path) as T) ?? null : null))
   const [error, setError] = useState<ApiError | null>(null)
-  const [loading, setLoading] = useState(!!path)
+  const [loading, setLoading] = useState(() => !!path && !cache.has(path))
   const [tick, setTick] = useState(0)
   const pathRef = useRef(path)
   pathRef.current = path
@@ -32,8 +49,9 @@ export function useFetch<T>(path: string | null) {
     const ctrl = new AbortController()
     const cached = cache.get(path) as T | undefined
     if (cached !== undefined) setDataState(cached) // otherwise keep previous data (keepPreviousData)
-    setLoading(true); setError(null)
-    api<T>(path, { signal: ctrl.signal })
+    setLoading(cached === undefined); setError(null)
+    const pending = inflight.get(path) as Promise<T | undefined> | undefined
+    ;(pending ? pending.then(d => d === undefined ? api<T>(path, { signal: ctrl.signal }) : d) : api<T>(path, { signal: ctrl.signal }))
       .then(d => { cache.set(path, d); if (!ctrl.signal.aborted) setDataState(d) })
       .catch(e => { if (ctrl.signal.aborted || (e as Error)?.name === 'AbortError') return; setError(e instanceof ApiError ? e : new ApiError(0, String(e))) })
       .finally(() => { if (!ctrl.signal.aborted) setLoading(false) })
@@ -131,7 +149,7 @@ export function Segmented<V extends string | number>({ value, options, onChange,
 export function EmptyState({ icon, title, hint, to, cta }: { icon?: ReactNode; title: string; hint?: string; to?: string; cta?: string }) {
   return (
     <div className="text-center py-10 px-4">
-      {icon && <div className="mx-auto mb-3 h-12 w-12 rounded-2xl bg-blue-50 text-primary grid place-items-center">{icon}</div>}
+      {icon && <div className="mx-auto mb-3 h-16 w-16 grid place-items-center">{icon}</div>}
       <p className="font-semibold text-slate-800">{title}</p>
       {hint && <p className="text-sm text-muted mt-1 max-w-sm mx-auto">{hint}</p>}
       {to && cta && <Link to={to} className="btn btn-primary mt-4">{cta}</Link>}

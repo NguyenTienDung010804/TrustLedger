@@ -1,4 +1,5 @@
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import Icon3D, { type Icon3DName } from './Icon3D'
 import { LayoutDashboard, Plus, Upload, Receipt, TrendingUp, HeartPulse, ShieldCheck, BadgeCheck, BookOpen, KeyRound, Bot, LogOut, Landmark, MoreHorizontal, Sparkles, ChevronRight } from 'lucide-react'
 import { Suspense, useEffect, useRef, useState } from 'react'
 import Logo from './Logo'
@@ -8,22 +9,22 @@ import { preload } from '../routes'
 import { LangSwitch, useT } from '../i18n'
 import type { Dict } from '../i18n/vi'
 
-type Item = { to: string; label: string; short: string; icon: typeof Bot; end?: boolean; main?: boolean }
+type Item = { to: string; label: string; short: string; icon: typeof Bot; i3: Icon3DName; end?: boolean; main?: boolean }
 type N = Dict['nav']
 const hkd = (n: N): Item[] => [
-  { to: '/app', label: n.dashboard, short: n.dashboard, icon: LayoutDashboard, end: true, main: true },
-  { to: '/app/transactions', label: n.transactions, short: n.transactions, icon: Receipt, main: true },
-  { to: '/app/upload', label: n.upload, short: n.upload, icon: Upload, main: true },
-  { to: '/app/passport', label: n.passport, short: n.passportShort, icon: BadgeCheck, main: true },
-  { to: '/app/forecast', label: n.forecast, short: n.forecast, icon: TrendingUp },
-  { to: '/app/health', label: n.health, short: n.health, icon: HeartPulse },
-  { to: '/app/trust', label: n.trust, short: n.trust, icon: ShieldCheck },
-  { to: '/app/books', label: n.books, short: n.books, icon: BookOpen },
-  { to: '/app/consent', label: n.consent, short: n.consentShort, icon: KeyRound },
-  { to: '/app/agents', label: n.agents, short: n.agents, icon: Bot },
-  { to: '/app/assistant', label: n.assistant, short: n.assistantShort, icon: Sparkles },
+  { to: '/app', label: n.dashboard, short: n.dashboard, icon: LayoutDashboard, i3: 'home', end: true, main: true },
+  { to: '/app/transactions', label: n.transactions, short: n.transactions, icon: Receipt, i3: 'receipt', main: true },
+  { to: '/app/upload', label: n.upload, short: n.upload, icon: Upload, i3: 'upload', main: true },
+  { to: '/app/passport', label: n.passport, short: n.passportShort, icon: BadgeCheck, i3: 'passport', main: true },
+  { to: '/app/forecast', label: n.forecast, short: n.forecast, icon: TrendingUp, i3: 'growth' },
+  { to: '/app/health', label: n.health, short: n.health, icon: HeartPulse, i3: 'checklist' },
+  { to: '/app/trust', label: n.trust, short: n.trust, icon: ShieldCheck, i3: 'shield' },
+  { to: '/app/books', label: n.books, short: n.books, icon: BookOpen, i3: 'ledger' },
+  { to: '/app/consent', label: n.consent, short: n.consentShort, icon: KeyRound, i3: 'consent' },
+  { to: '/app/agents', label: n.agents, short: n.agents, icon: Bot, i3: 'tax' },
+  { to: '/app/assistant', label: n.assistant, short: n.assistantShort, icon: Sparkles, i3: 'assistant' },
 ]
-const bank = (n: N): Item[] => [{ to: '/bank', label: n.bankProfiles, short: n.bankShort, icon: Landmark, end: true }]
+const bank = (n: N): Item[] => [{ to: '/bank', label: n.bankProfiles, short: n.bankShort, icon: Landmark, i3: 'bank', end: true }]
 
 const titleFor = (path: string, items: Item[]) =>
   [...items].sort((a, b) => b.to.length - a.to.length).find(i => path === i.to || path.startsWith(i.to + '/'))?.label ?? 'TrustLedger'
@@ -118,7 +119,7 @@ export default function Layout({ kind }: { kind: 'hkd' | 'bank' }) {
               <div className="rounded-2xl bg-surface-2/60 divide-y divide-line overflow-hidden">
                 {extra.map(i => (
                   <NavLink key={i.to} to={i.to} tabIndex={more ? 0 : -1} {...warm(i.to)} className={({ isActive }) => `flex items-center gap-3 min-h-14 px-4 text-[15px] ${isActive ? 'text-primary font-semibold' : 'text-ink'}`}>
-                    <span className="grid place-items-center h-8 w-8 rounded-full bg-surface text-primary"><i.icon size={18} strokeWidth={1.75} /></span>
+                    <Icon3D name={i.i3} size={32} />
                     <span className="flex-1 truncate">{i.label}</span><ChevronRight size={18} className="text-ink-3" />
                   </NavLink>
                 ))}

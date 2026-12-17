@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 from ..db import get_db
@@ -87,5 +87,7 @@ def me(u: User = Depends(current_user)):
 
 
 @router.get("/banks")
-def banks(db: Session = Depends(get_db)):
+def banks(response: Response, db: Session = Depends(get_db)):
+    # Danh sách ngân hàng công khai, hầu như không đổi: cho CDN và trình duyệt lưu đệm (kèm ETag)
+    response.headers["Cache-Control"] = "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400"
     return [{"id": b.id, "name": b.name} for b in db.query(Bank).all()]

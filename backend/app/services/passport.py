@@ -145,7 +145,49 @@ def cic_ctx(db, bid):
 
 def build(db, bid, c, lang="vi") -> dict:
     rows_all, today = c
-    return build_core(rows_all, today, load_ctx(db, bid, today), lang)
+    return cached_core(rows_all, today, load_ctx(db, bid, today), lang)
+
+
+# ---- Bộ nhớ đệm kết quả chấm điểm theo NỘI DUNG dữ liệu (tự vô hiệu khi giao dịch/hồ sơ/CIC/nợ thay đổi).
+# build_core() là hàm thuần nên kết quả chỉ phụ thuộc (rows, today, ctx, lang): khóa = sha1 của các đầu vào đó.
+# Không cần hủy thủ công khi ghi: mọi thay đổi dữ liệu làm khóa khác đi. Mỗi tiến trình serverless giữ tối đa _MAX mục.
+_CACHE: "dict[str, object]" = {}
+_MAX = 128
+
+
+def fingerprint(rows_all, today, ctx, lang, tag="core") -> str:
+    h = hashlib.sha1(f"{tag}|{lang}|{today}|{os.getenv('DEMO_MODE')}|{len(rows_all)}".encode())
+    h.update(repr(rows_all).encode())
+    # passport_history chỉ ảnh hưởng IG22 qua (đủ 3 lần?, số lần đổi hạng): rút gọn để phát hành lại không làm trượt bộ đệm
+    hist = ctx.get("passport_history") or []
+    hk = (len(hist) >= 3, sum(1 for a, b in zip(hist, hist[1:]) if a != b))
+    h.update(repr((hk, sorted((k, v) for k, v in ctx.items() if k not in ("sim", "passport_history")))).encode())
+    h.update(repr(ctx.get("sim")).encode())
+    return h.hexdigest()
+
+
+def memo(key: str, fn):
+    """Trả bản sao sâu (nơi gọi như issue() sửa payload tại chỗ)."""
+    import copy
+    if key not in _CACHE:
+        if len(_CACHE) >= _MAX:
+            _CACHE.pop(next(iter(_CACHE)))
+        _CACHE[key] = fn()
+    return copy.deepcopy(_CACHE[key])
+
+
+def cached_core(rows_all, today, ctx, lang="vi") -> dict:
+    return memo(fingerprint(rows_all, today, ctx, lang), lambda: build_core(rows_all, today, ctx, lang))
+
+
+def cached_core_and_suggest(rows_all, today, ctx, lang="vi"):
+    """(payload, suggestions) cho góc nhìn chủ hộ; bộ gợi ý chạy ~14 lần build_core nên rất đáng lưu đệm."""
+    from .suggest import suggest
+
+    def run():
+        p = cached_core(rows_all, today, ctx, lang)
+        return p, suggest(rows_all, today, ctx, p, lang)
+    return memo(fingerprint(rows_all, today, ctx, lang, "core+sg"), run)
 
 
 def _months(keys_all, rows):

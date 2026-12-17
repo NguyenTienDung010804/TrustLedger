@@ -16,7 +16,7 @@ if DATABASE_URL.startswith("sqlite"):
 else:
     # Serverless + Supabase pooler: không giữ pool, tắt prepared statements (transaction mode)
     from sqlalchemy.pool import NullPool
-    engine = create_engine(DATABASE_URL, poolclass=NullPool, pool_pre_ping=True, connect_args={"prepare_threshold": None})
+    engine = create_engine(DATABASE_URL, poolclass=NullPool, pool_pre_ping=True, connect_args={"prepare_threshold": None, "connect_timeout": 3})
     # Thử kết nối 1 lần; lỗi (sai mật khẩu, mạng) thì quay về SQLite tạm để web vẫn chạy
     try:
         with engine.connect() as _c:

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from 'react'
-import { KeyRound, ShieldCheck } from 'lucide-react'
+import Icon3D from '../components/Icon3D'
+import { ShieldCheck } from 'lucide-react'
 import { Card, PageTitle, Page, useFetch, Skeleton, Badge, Button, EmptyState, useToast, invalidate } from '../components/ui'
 import { api, daysLeft, fdate } from '../api'
 import { useT } from '../i18n'
@@ -74,7 +75,7 @@ export default function Consent() {
         </Card>
         <div className="space-y-3">
           <Page f={list} skel={<Skeleton className="h-40" />}>{cs => cs.length === 0
-            ? <Card><EmptyState icon={<KeyRound size={22} />} title={tc.empty} hint={tc.emptyHint} /></Card>
+            ? <Card><EmptyState icon={<Icon3D name="consent" size={60} />} title={tc.empty} hint={tc.emptyHint} /></Card>
             : <>{cs.map(c => <ConsentItem key={c.id} c={c} onRevoke={revoke} />)}</>}</Page>
           <p className="flex items-center gap-2 text-xs text-muted px-1"><ShieldCheck size={14} />{tc.note}</p>
         </div>

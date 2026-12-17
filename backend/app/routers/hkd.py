@@ -203,11 +203,10 @@ def pdf_response(data: bytes, doc_id: str, lang: str):
 
 
 def _owner_core(db, bid, lang):
-    from ..services.suggest import suggest
     c = A.ctx(db, bid)
     cx = PS.load_ctx(db, bid)
-    p = PS.build_core(*c, cx, lang)
-    return p, suggest(*c, cx, p, lang), c, cx
+    p, sg = PS.cached_core_and_suggest(*c, cx, lang)
+    return p, sg, c, cx
 
 
 @router.get("/passport")
@@ -233,7 +232,7 @@ def passport_summary(lang: str = LANG_Q, u: User = Depends(current_hkd), db: Ses
     delta = None
     prev_rows = [r for r in rows if r.date <= prev_end]
     if prev_rows:
-        q = PS.build_core(prev_rows, prev_end, cx, lang)
+        q = PS.cached_core(prev_rows, prev_end, cx, lang)
         delta = {"as_of": prev_end.isoformat(), "score": p["score"] - q["score"], "grade_prev": q["grade"],
                  "limit": p["suggested_limit"] - q["suggested_limit"]}
     return {"grade": p["grade"], "grade_label": p["grade_label"], "score": p["score"], "financial_score": p["financial_score"],

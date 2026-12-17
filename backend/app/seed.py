@@ -15,28 +15,28 @@ BANKS = {"green": ("Green Bank (Demo)", "banker@greenbank.demo", "Green Bank Cre
 OLD_DEMO_KEYS = ("cafe", "nongsan", "thoitrang", "taphoa")
 
 PROFILES = {
-    # Strong profile: 14 months, ~75% revenue via bank/QR, tax filing within 5%, declared debt (group 1), timely bookkeeping
-    "cafe": dict(name="Corner Brew Coffee", tax="0312345678", group=3, sector="fnb", owner="Daniel Tran", days=425,
-                 daily=(2_400_000, 4_400_000), n_in=(4, 9), src=([("bank", 0.75), ("file", 0.15), ("photo", 0.10)]),
+    # Strong profile: 13 months, ~75% revenue via bank/QR, tax filing within 5%, declared debt (group 1), timely bookkeeping
+    "cafe": dict(name="Corner Brew Coffee", tax="0312345678", group=3, sector="fnb", owner="Daniel Tran", days=395,
+                 daily=(2_400_000, 4_400_000), n_in=(1, 3), src=([("bank", 0.75), ("file", 0.15), ("photo", 0.10)]),
                  sells=["Morning shift sales", "Afternoon shift sales", "Customer QR payment", "Takeaway drink sales", "POS card sales"],
                  rent=8_000_000, salary=14_000_000, utilities=(2_800_000, 4_000_000), cogs=0.20, cash=25_000_000,
                  debt=(BANKS["green"][0], 5_000_000, 50_000_000, 1), declare_tax=0.97, onboard_days=60,
                  buys=["Purchase coffee beans", "Purchase fresh milk and cream", "Purchase paper cups and straws", "Purchase sugar and syrup"]),
-    # 10 months, ~40% bank, rest spreadsheets and photos; strong seasonality; no tax filing yet
-    "produce": dict(name="Green Valley Produce", tax="0398765432", group=1, sector="agri", owner="Sarah Pham", days=300,
-                    daily=(3_000_000, 4_600_000), n_in=(3, 8), src=([("bank", 0.55), ("file", 0.25), ("photo", 0.20)]), season=0.6,
+    # 6.5 months, ~40% bank, rest spreadsheets and photos; strong seasonality; no tax filing yet
+    "produce": dict(name="Green Valley Produce", tax="0398765432", group=1, sector="agri", owner="Sarah Pham", days=200,
+                    daily=(5_800_000, 8_400_000), n_in=(1, 3), src=([("bank", 0.55), ("file", 0.25), ("photo", 0.20)]), season=0.6,
                     sells=["Vegetable sales to customers", "Wholesale produce sales", "Customer transfer for fruit", "Rice sales", "Online order sales"],
                     rent=12_000_000, salary=15_000_000, utilities=(3_500_000, 5_500_000), cogs=0.40, cash=None, onboard_days=100,
                     buys=["Purchase produce from farms", "Purchase seasonal fruit", "Purchase packaging supplies"]),
     # FRAUD PROFILE (red-team): 30-day spike, round-trip funds with "Henry Nguyen", backdated entries, round numbers, hidden debt
-    "fashion": dict(name="Urban Thread Boutique", tax="0311122233", group=2, sector="fashion", owner="Emily Le", days=365,
-                    daily=(800_000, 2_200_000), n_in=(2, 6), src=([("bank", 0.45), ("file", 0.45), ("photo", 0.10)]),
+    "fashion": dict(name="Urban Thread Boutique", tax="0311122233", group=2, sector="fashion", owner="Emily Le", days=240,
+                    daily=(800_000, 2_200_000), n_in=(1, 3), src=([("bank", 0.45), ("file", 0.45), ("photo", 0.10)]),
                     sells=["In-store sales", "Customer e-wallet payment", "Online sales via Facebook", "Customer payment for dresses"],
                     rent=6_000_000, salary=9_000_000, utilities=(1_500_000, 2_400_000), cogs=0.40, cash=None, onboard_days=0,
                     buys=["Purchase apparel stock from workshop", "Purchase gift bags and boxes", "Courier shipping fee"], fraud=True),
-    # New user: 4 months, all manual entry
-    "grocery": dict(name="Sunrise Mini Mart", tax="0315556667", group=1, sector="grocery", owner="Michael Hoang", days=100,
-                    daily=(1_500_000, 3_000_000), n_in=(3, 7), src=([("manual", 1.0)]),
+    # New user: 2.5 months, all manual entry
+    "grocery": dict(name="Sunrise Mini Mart", tax="0315556667", group=1, sector="grocery", owner="Michael Hoang", days=75,
+                    daily=(1_500_000, 3_000_000), n_in=(1, 3), src=([("manual", 1.0)]),
                     sells=["Grocery sales", "Soft drink sales", "Rice and cooking oil sales", "Walk-in customer sales"],
                     rent=5_000_000, salary=0, utilities=(800_000, 1_400_000), cogs=0.72, cash=None, onboard_days=0,
                     buys=["Purchase grocery stock from distributor", "Purchase soft drinks", "Purchase rice and cooking oil"]),
@@ -115,7 +115,7 @@ def gen(db, key, p, bid, rnd):
         # ghi lùi ngày: ~25% doanh thu được nhập 45-90 ngày sau ngày giao dịch
         for r in rows:
             if r["direction"] == "in" and r["date"] <= today - timedelta(days=95) and r["date"] > start + timedelta(days=7) \
-                    and r["counterparty"] != RING and rnd.random() < 0.6:
+                    and r["counterparty"] != RING and rnd.random() < 0.85:
                 r["created_at"] = datetime.combine(r["date"], datetime.min.time()) + timedelta(days=rnd.randint(45, 90), hours=20)
                 r["import_batch_id"] = f"late-{r['date'].isoformat()[:7]}"
     else:
@@ -174,6 +174,7 @@ def seed(db):
     if db.query(User).filter_by(email=demo_email("cafe")).first():
         return
     green, star = _bank(db, "green"), _bank(db, "star")
+    pw_hash = hash_pw(PW)  # băm 1 lần cho mọi tài khoản demo (mỗi lần bcrypt tốn hàng trăm ms khi khởi động lạnh)
     biz = {}
     for i, (k, p) in enumerate(PROFILES.items()):
         if db.query(User).filter_by(email=demo_email(k)).first():
@@ -183,7 +184,7 @@ def seed(db):
         db.add(b)
         db.flush()
         biz[k] = b
-        u = User(email=demo_email(k), password_hash=hash_pw(PW), role="hkd", name=p["name"], business_id=b.id)
+        u = User(email=demo_email(k), password_hash=pw_hash, role="hkd", name=p["name"], business_id=b.id)
         db.add(u)
         db.flush()
         rev12 = gen(db, k, p, b.id, random.Random(1000 + i))
@@ -198,7 +199,7 @@ def seed(db):
     for key, bank in (("green", green), ("star", star)):
         _n, email, officer, _o, _oe = BANKS[key]
         if not db.query(User).filter_by(email=email).first():
-            db.add(User(email=email, password_hash=hash_pw(PW), role="bank", name=officer, bank_id=bank.id))
+            db.add(User(email=email, password_hash=pw_hash, role="bank", name=officer, bank_id=bank.id))
     now = now_utc()
     if "cafe" in biz:
         db.add(Consent(business_id=biz["cafe"].id, bank_id=green.id, scopes_json=json.dumps(["passport", "monthly", "health", "stress"]),

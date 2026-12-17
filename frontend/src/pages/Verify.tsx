@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
+import Icon3D from '../components/Icon3D'
 import { Link, useParams } from 'react-router-dom'
-import { BadgeCheck, Copy, SearchX, ShieldAlert, ShieldCheck } from 'lucide-react'
+import { BadgeCheck, Copy } from 'lucide-react'
 import Logo from '../components/Logo'
 import { Grade, Skeleton, useFetch, useToast } from '../components/ui'
 import { fdate, fdatetime } from '../api'
@@ -31,7 +32,7 @@ export default function Verify() {
           {!d && !f.error && <div className="p-6 space-y-3"><Skeleton className="h-16" /><Skeleton className="h-32" /><span className="sr-only">{tv.checking}</span></div>}
           {(notFound || (f.error && !d)) && (
             <div className="p-6 md:p-8 text-center fade-in">
-              <span className="mx-auto h-14 w-14 rounded-2xl bg-slate-100 text-slate-500 grid place-items-center"><SearchX size={28} /></span>
+              <Icon3D name="evidence" size={64} className="mx-auto opacity-70 grayscale" />
               <p className="mt-3 text-lg font-semibold">{notFound ? tv.notFound : f.error?.message}</p>
               <p className="text-sm text-muted mt-1">{tv.notFoundSub}</p>
               <p className="font-mono text-xs mt-3 break-all text-slate-500">{id}</p>
@@ -40,7 +41,7 @@ export default function Verify() {
           {d && (
             <div className="fade-in">
               <div className={`p-6 md:p-8 flex items-start gap-4 ${ok ? 'bg-emerald-50' : 'bg-rose-50'}`}>
-                <span className={`h-14 w-14 rounded-2xl grid place-items-center shrink-0 text-white ${ok ? 'bg-emerald-600' : 'bg-rose-600'}`}>{ok ? <ShieldCheck size={30} /> : <ShieldAlert size={30} />}</span>
+                <Icon3D name="shield" size={64} className={ok ? '' : 'grayscale'} />
                 <div className="min-w-0">
                   <p role="status" className={`text-xl font-semibold ${ok ? 'text-emerald-900' : 'text-rose-900'}`}>{ok ? tv.valid : d.revoked ? tv.revoked : tv.invalid}</p>
                   <p className={`text-sm mt-1 ${ok ? 'text-emerald-800' : 'text-rose-800'}`}>{ok ? tv.validSub : tv.invalidSub}</p>

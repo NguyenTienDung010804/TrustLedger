@@ -2,8 +2,9 @@ import { useMeta } from '../meta'
 import { useEffect } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { vnd } from '../api'
-import { BookOpen, ShieldCheck, KeyRound, Bot, Camera, FileUp, BadgeCheck, Clock, Eye, Undo2, ArrowRight, Store, Landmark, Check, Sparkles, Layers, SearchCheck, FileCheck2, Lock, Map as MapIcon } from 'lucide-react'
+import { KeyRound, Clock, Eye, Undo2, ArrowRight, Check, Sparkles, Lock, Map as MapIcon } from 'lucide-react'
 import Logo from '../components/Logo'
+import Icon3D from '../components/Icon3D'
 import { LangSwitch, useT } from '../i18n'
 
 const Section = ({ id, eyebrow, title, sub, children, className = '' }: { id?: string; eyebrow?: string; title?: string; sub?: string; children: React.ReactNode; className?: string }) => (
@@ -49,7 +50,7 @@ function ProductPreview() {
   )
 }
 
-const stepIcons = [FileUp, BadgeCheck, KeyRound]
+const stepIcons = ['upload', 'passport', 'key'] as const
 const secIcons = [KeyRound, Undo2, Clock, Eye]
 
 export default function Landing() {
@@ -107,7 +108,7 @@ export default function Landing() {
             {l.steps.map((s, i) => { const I = stepIcons[i]; return (
               <li key={s.t} className="card p-6 relative">
                 <span className="absolute top-6 right-6 text-3xl md:text-5xl font-semibold text-surface-2 tabular-nums" aria-hidden>0{i + 1}</span>
-                <span className="h-11 w-11 rounded-xl bg-blue-50 text-primary grid place-items-center"><I size={22} /></span>
+                <Icon3D name={I} size={52} />
                 <h3 className="mt-4 text-lg font-semibold text-deep">{i + 1}. {s.t}</h3><p className="mt-2 text-slate-600 text-sm leading-relaxed">{s.d}</p>
               </li>
             ) })}
@@ -117,17 +118,17 @@ export default function Landing() {
         <Section id="tinh-nang" eyebrow={l.features} title={l.featTitle} className="bg-slate-50/60">
           <div className="grid md:grid-cols-3 gap-4 md:auto-rows-[minmax(220px,auto)]">
             <div className="card p-6 md:col-span-2 flex flex-col md:flex-row gap-6 overflow-hidden">
-              <div className="flex-1"><img src="/brand/icons/evidence.webp" alt="" aria-hidden="true" width={56} height={56} loading="lazy" decoding="async" className="h-14 w-14 object-contain" /><h3 className="mt-4 text-lg font-semibold text-deep">{l.f1t}</h3><p className="mt-2 text-sm text-slate-600">{l.f1d}</p></div>
+              <div className="flex-1"><Icon3D name="evidence" size={56} /><h3 className="mt-4 text-lg font-semibold text-deep">{l.f1t}</h3><p className="mt-2 text-sm text-slate-600">{l.f1d}</p></div>
               <div className="flex-1 rounded-2xl bg-slate-50 ring-1 ring-slate-200 p-3 text-xs space-y-2" aria-hidden>
                 {([[1.5e6, 'text-emerald-700'], [-450e3, 'text-rose-700'], [2.3e6, 'text-emerald-700'], [-3e6, 'text-rose-700']] as [number, string][]).map(([v, c], i) => (
                   <div key={i} className="flex items-center justify-between rounded-lg bg-white px-3 py-2 ring-1 ring-slate-100"><span className="text-slate-700">{l.f1rows[i]}</span><span className={`font-semibold tabular-nums ${c}`}>{v > 0 ? '+' : '−'}{vnd(Math.abs(v))}</span></div>
                 ))}
               </div>
             </div>
-            <div className="card p-6"><img src="/brand/icons/receipt.webp" alt="" aria-hidden="true" width={56} height={56} loading="lazy" decoding="async" className="h-14 w-14 object-contain" /><h3 className="mt-4 text-lg font-semibold text-deep">{l.f2t}</h3><p className="mt-2 text-sm text-slate-600">{l.f2d}</p></div>
-            <div className="card p-6"><img src="/brand/icons/assistant.webp" alt="" aria-hidden="true" width={56} height={56} loading="lazy" decoding="async" className="h-14 w-14 object-contain" /><h3 className="mt-4 text-lg font-semibold text-deep">{l.f3t}</h3><p className="mt-2 text-sm text-slate-600">{l.f3d}</p></div>
+            <div className="card p-6"><Icon3D name="receipt" size={56} /><h3 className="mt-4 text-lg font-semibold text-deep">{l.f2t}</h3><p className="mt-2 text-sm text-slate-600">{l.f2d}</p></div>
+            <div className="card p-6"><Icon3D name="assistant" size={56} /><h3 className="mt-4 text-lg font-semibold text-deep">{l.f3t}</h3><p className="mt-2 text-sm text-slate-600">{l.f3d}</p></div>
             <div className="card p-6 md:col-span-2 flex flex-col md:flex-row gap-6 items-center">
-              <div className="flex-1"><img src="/brand/icons/passport.webp" alt="" aria-hidden="true" width={56} height={56} loading="lazy" decoding="async" className="h-14 w-14 object-contain" /><h3 className="mt-4 text-lg font-semibold text-deep">{l.f4t}</h3><p className="mt-2 text-sm text-slate-600">{l.f4d}</p></div>
+              <div className="flex-1"><Icon3D name="passport" size={56} /><h3 className="mt-4 text-lg font-semibold text-deep">{l.f4t}</h3><p className="mt-2 text-sm text-slate-600">{l.f4d}</p></div>
               <div className="flex-1 w-full rounded-2xl bg-slate-50 ring-1 ring-slate-200 p-4" aria-hidden>
                 {[86, 72, 91].map((v, i) => (
                   <div key={i} className="mb-3 last:mb-0"><div className="flex justify-between text-xs"><span className="text-slate-700">{l.f4bars[i]}</span><span className="text-slate-500 tabular-nums">{v}</span></div><div className="h-2 mt-1 rounded-full bg-slate-200"><div className="h-full rounded-full bg-primary" style={{ width: `${v}%` }} /></div></div>
@@ -140,15 +141,15 @@ export default function Landing() {
         <Section id="cach-cham-diem" eyebrow={p.scoreEyebrow} title={p.scoreTitle} sub={p.scoreSub}>
           <div className="grid lg:grid-cols-3 gap-4">
             <div className="card p-6">
-              <span className="h-10 w-10 rounded-xl bg-blue-50 text-primary grid place-items-center"><Layers size={20} /></span>
+              <Icon3D name="ledger" size={48} />
               <h3 className="mt-4 text-lg font-semibold text-deep">{p.tiersTitle}</h3>
               <ul className="mt-3 space-y-2">{p.tiers.map((x, i) => (
                 <li key={x.k} className="flex gap-3 text-sm"><span className={`h-7 w-7 shrink-0 rounded-lg grid place-items-center font-bold text-white ${['bg-emerald-700', 'bg-primary', 'bg-amber-600', 'bg-slate-500'][i]}`}>{x.k}</span><span><span className="text-slate-800">{x.t}</span><span className="block text-xs text-slate-500 tabular-nums">{x.w}</span></span></li>
               ))}</ul>
               <p className="mt-3 text-xs text-slate-500">{p.tiersNote}</p>
             </div>
-            {[{ i: SearchCheck, t: p.integTitle, d: p.integBody, pts: p.integPts, c: 'bg-violet-50 text-violet-700' }, { i: FileCheck2, t: p.cicTitle, d: p.cicBody, pts: p.cicPts, c: 'bg-emerald-50 text-emerald-700' }].map(b => (
-              <div key={b.t} className="card p-6"><span className={`h-10 w-10 rounded-xl grid place-items-center ${b.c}`}><b.i size={20} /></span><h3 className="mt-4 text-lg font-semibold text-deep">{b.t}</h3><p className="mt-2 text-sm text-slate-600">{b.d}</p>
+            {[{ i: 'evidence' as const, t: p.integTitle, d: p.integBody, pts: p.integPts, c: 'bg-violet-50 text-violet-700' }, { i: 'cic' as const, t: p.cicTitle, d: p.cicBody, pts: p.cicPts, c: 'bg-emerald-50 text-emerald-700' }].map(b => (
+              <div key={b.t} className="card p-6"><Icon3D name={b.i} size={48} /><h3 className="mt-4 text-lg font-semibold text-deep">{b.t}</h3><p className="mt-2 text-sm text-slate-600">{b.d}</p>
                 <ul className="mt-3 space-y-1.5">{b.pts.map(x => <li key={x} className="flex gap-2 text-sm text-slate-700"><Check size={16} className="text-emerald-600 shrink-0 mt-0.5" />{x}</li>)}</ul></div>
             ))}
           </div>
@@ -180,10 +181,10 @@ export default function Landing() {
         <Section eyebrow={l.valEyebrow} title={l.valTitle} className="bg-slate-50/60">
           <div className="grid md:grid-cols-2 gap-4">
             {[
-              { i: Store, t: l.forHkd, c: 'bg-blue-50 text-primary', pts: l.forHkdPts },
-              { i: Landmark, t: l.forBank, c: 'bg-emerald-50 text-emerald-700', pts: l.forBankPts },
+              { i: 'store' as const, t: l.forHkd, c: 'bg-blue-50 text-primary', pts: l.forHkdPts },
+              { i: 'bank' as const, t: l.forBank, c: 'bg-emerald-50 text-emerald-700', pts: l.forBankPts },
             ].map(v => (
-              <div key={v.t} className="card p-7"><span className={`h-11 w-11 rounded-xl grid place-items-center ${v.c}`}><v.i size={22} /></span><h3 className="mt-4 text-xl font-semibold text-deep">{v.t}</h3>
+              <div key={v.t} className="card p-7"><Icon3D name={v.i} size={52} /><h3 className="mt-4 text-xl font-semibold text-deep">{v.t}</h3>
                 <ul className="mt-4 space-y-2.5">{v.pts.map(p => <li key={p} className="flex gap-2 text-slate-700"><Check size={18} className="text-emerald-600 shrink-0 mt-0.5" />{p}</li>)}</ul></div>
             ))}
           </div>

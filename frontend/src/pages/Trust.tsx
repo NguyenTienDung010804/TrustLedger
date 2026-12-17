@@ -1,4 +1,5 @@
-import { ArrowRight, ShieldCheck } from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
+import Icon3D from '../components/Icon3D'
 import { Link } from 'react-router-dom'
 import { Card, PageTitle, Page, useFetch, Skeleton, EmptyState } from '../components/ui'
 import { Gauge } from '../components/Gauge'
@@ -16,7 +17,7 @@ export default function Trust() {
       <PageTitle title={tt.title} sub={tt.sub} />
       <Page f={f} skel={<Skeleton className="h-72" />}>{d => {
         const total = d.tiers.reduce((s, t) => s + t.count, 0)
-        if (!total) return <Card><EmptyState icon={<ShieldCheck size={22} />} title={tt.empty} hint={tt.emptyHint} to="/app/upload" cta={tt.cta} /></Card>
+        if (!total) return <Card><EmptyState icon={<Icon3D name="shield" size={60} />} title={tt.empty} hint={tt.emptyHint} to="/app/upload" cta={tt.cta} /></Card>
         return (
           <div className="grid md:grid-cols-2 gap-4">
             <Card className="text-center"><Gauge score={d.score} label={tt.gauge} /><div className="mt-4 space-y-3 text-left">

@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, Clock, Users } from 'lucide-react'
+import Icon3D from '../components/Icon3D'
+import { ArrowLeft, Clock } from 'lucide-react'
 import { Card, PageTitle, Page, useFetch, Grade, Skeleton, Locked, EmptyState, Badge } from '../components/ui'
 import { PassportView, Stress, type P } from '../components/PassportView'
 import { HealthView, type H } from '../components/HealthView'
@@ -17,7 +18,7 @@ export function BankHome() {
     <>
       <PageTitle title={tb.title} sub={tb.sub} />
       <Page f={f} skel={<Skeleton className="h-48" />}>{rows => !rows.length
-        ? <Card><EmptyState icon={<Users size={22} />} title={tb.empty} hint={tb.emptyHint} /></Card>
+        ? <Card><EmptyState icon={<Icon3D name="user" size={60} />} title={tb.empty} hint={tb.emptyHint} /></Card>
         : (<>
           <Card className="hidden md:block overflow-x-auto !p-0"><table className="w-full text-sm">
             <thead><tr className="text-left border-b border-slate-200"><th className="label py-3 px-4">{tb.biz}</th><th className="label">{tb.industry}</th><th className="label text-right">{tb.score}</th><th className="label text-center">{tb.grade}</th><th className="label px-4">{tb.access}</th></tr></thead>

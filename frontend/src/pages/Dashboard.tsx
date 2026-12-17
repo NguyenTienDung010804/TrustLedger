@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
-import { ArrowDownLeft, ArrowUpRight, Wallet, TrendingUp, Upload } from 'lucide-react'
+import Icon3D from '../components/Icon3D'
+import { ArrowDownLeft, ArrowUpRight, Wallet, TrendingUp } from 'lucide-react'
 import { Card, PageTitle, Page, useFetch, Skeleton, Stat, EmptyState } from '../components/ui'
 import { TxRow } from '../components/TxRow'
 import MonthlyChart from '../components/MonthlyChart'
@@ -29,7 +30,7 @@ export default function Dashboard() {
       <Page f={f} skel={<div className="space-y-3"><div className="grid grid-cols-2 lg:grid-cols-4 gap-3">{[0, 1, 2, 3].map(i => <Skeleton key={i} className="h-28" />)}</div><Skeleton className="h-72" /></div>}>
         {d => {
           const empty = !d.recent.length && !d.revenue_12m && !d.income && !d.expense
-          if (empty) return <Card><EmptyState icon={<Upload size={22} />} title={td.emptyTitle} hint={td.emptyHint} to="/app/upload" cta={td.emptyCta} /></Card>
+          if (empty) return <Card><EmptyState icon={<Icon3D name="upload" size={60} />} title={td.emptyTitle} hint={td.emptyHint} to="/app/upload" cta={td.emptyCta} /></Card>
           const pct = Math.min(100, d.threshold_pct)
           const m = d.monthly, prev = m[m.length - 2]
           return (

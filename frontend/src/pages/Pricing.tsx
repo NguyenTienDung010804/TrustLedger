@@ -1,7 +1,8 @@
 import { useMeta } from '../meta'
+import Icon3D from '../components/Icon3D'
 import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, ChevronDown, Landmark, ShieldCheck, Sparkles, QrCode, Mail } from 'lucide-react'
+import { Check, ChevronDown, ShieldCheck, Sparkles, QrCode, Mail } from 'lucide-react'
 import Logo from '../components/Logo'
 import { LangSwitch, useI18n } from '../i18n'
 
@@ -153,7 +154,7 @@ export default function Pricing() {
         </section>
 
         <section className="max-w-6xl mx-auto px-4 md:px-6 py-20">
-          <div className="flex items-start gap-3"><Landmark className="text-primary mt-1" aria-hidden /><div>
+          <div className="flex items-start gap-3"><Icon3D name="bank" size={44} /><div>
             <h2 className="text-2xl md:text-3xl font-semibold tracking-tight text-deep">{p.banksTitle}</h2>
             <p className="mt-2 text-slate-600">{p.banksSub}</p></div></div>
           <div className="mt-8 grid gap-6 md:grid-cols-3">
@@ -172,7 +173,7 @@ export default function Pricing() {
 
         <section className="bg-deep text-white py-20">
           <div className="max-w-4xl mx-auto px-4 md:px-6">
-            <h2 className="text-2xl md:text-3xl font-semibold tracking-tight flex items-center gap-3"><ShieldCheck aria-hidden />{p.fairTitle}</h2>
+            <h2 className="text-2xl md:text-3xl font-semibold tracking-tight flex items-center gap-3"><Icon3D name="shield" size={40} />{p.fairTitle}</h2>
             <ol className="mt-8 grid gap-4 sm:grid-cols-2">
               {p.fair.map((f, i) => <li key={i} className="flex gap-3 rounded-2xl bg-white/10 p-4 text-sm"><span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white text-deep text-xs font-bold">{i + 1}</span>{f}</li>)}
             </ol>
@@ -183,7 +184,7 @@ export default function Pricing() {
           <h2 className="text-2xl md:text-3xl font-semibold tracking-tight text-deep">{p.faqTitle}</h2>
           <div className="mt-6 border-t border-slate-200">{p.faq.map(([q, a]) => <FaqItem key={q} q={q} a={a} />)}</div>
           <div className="mt-12 rounded-2xl bg-slate-50 p-6 ring-1 ring-slate-200">
-            <h3 className="font-semibold flex items-center gap-2 text-slate-900"><QrCode size={18} aria-hidden />{p.payTitle}</h3>
+            <h3 className="font-semibold flex items-center gap-2 text-slate-900"><Icon3D name="qr" size={32} />{p.payTitle}</h3>
             <ul className="mt-3 space-y-2 text-sm text-slate-600">{p.pay.map(x => <li key={x} className="flex gap-2"><Check size={16} aria-hidden className="mt-0.5 text-primary shrink-0" />{x}</li>)}</ul>
             <p className="mt-3 text-sm text-slate-500">{p.payNote}</p>
           </div>

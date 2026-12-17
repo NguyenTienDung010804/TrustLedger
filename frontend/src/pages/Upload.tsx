@@ -1,6 +1,7 @@
 import { useRef, useState, type DragEvent } from 'react'
+import Icon3D from '../components/Icon3D'
 import { Link } from 'react-router-dom'
-import { Camera, FileUp, Trash2, CheckCircle2, Download, ArrowRight } from 'lucide-react'
+import { Trash2, CheckCircle2, Download, ArrowRight } from 'lucide-react'
 import { Card, PageTitle, Spinner, useToast, invalidate } from '../components/ui'
 import { api } from '../api'
 import { useT } from '../i18n'
@@ -46,12 +47,12 @@ export default function Upload() {
         <div role="button" tabIndex={0} aria-label={tu.pick} onDragOver={e => { e.preventDefault(); setDrag(true) }} onDragLeave={() => setDrag(false)} onDrop={onDrop} onClick={() => fileRef.current?.click()}
           onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileRef.current?.click() } }}
           className={`cursor-pointer rounded-2xl border-2 border-dashed p-8 text-center transition-colors ${drag ? 'border-primary bg-blue-50' : 'border-slate-300 bg-white hover:border-primary'}`}>
-          <FileUp className="mx-auto text-primary mb-2" size={36} />
+          <Icon3D name="upload" size={56} className="mx-auto mb-2" />
           <p className="font-semibold">{tu.drop}</p><p className="text-sm text-muted">{tu.formats}</p>
           <input ref={fileRef} type="file" accept=".csv,.xlsx,.xml" hidden onChange={e => { const f = e.target.files?.[0]; if (f) sendFile(f); e.target.value = '' }} />
         </div>
         <button onClick={() => camRef.current?.click()} className="rounded-2xl p-8 text-center bg-primary text-white shadow-lg transition ">
-          <Camera className="mx-auto mb-2" size={36} /><p className="font-semibold">{tu.photo}</p><p className="text-sm opacity-80">{tu.photoSub}</p>
+          <Icon3D name="receipt" size={56} className="mx-auto mb-2" /><p className="font-semibold">{tu.photo}</p><p className="text-sm opacity-80">{tu.photoSub}</p>
           <input ref={camRef} type="file" accept="image/*" capture="environment" hidden onChange={e => { const f = e.target.files?.[0]; if (f) sendPhoto(f); e.target.value = '' }} />
         </button>
       </div>

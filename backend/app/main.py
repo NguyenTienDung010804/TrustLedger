@@ -25,18 +25,49 @@ def boot():
         return
     _BOOTED = True
     try:
+        from .demo_db import restore
+        # Khởi động lạnh: chép CSDL demo dựng sẵn (vài ms) thay vì sinh hàng nghìn giao dịch; seed() bên dưới khi đó chỉ kiểm tra rồi thoát
+        restored = DATABASE_URL.startswith("sqlite") and restore(DATABASE_URL)
         ensure_schema()
         if not (os.getenv("SKIP_MIGRATE") == "1" and not DATABASE_URL.startswith("sqlite")):
             Base.metadata.create_all(engine)
-            migrate()
+            if not restored:  # tệp dựng sẵn đã migrate sẵn
+                migrate()
         with SessionLocal() as db:
             seed(db)
             from .seed import seed_cic
             seed_cic(db)
+        _warm_async()
     except Exception as e:  # không làm sập app; chỉ ghi log (đã che mật khẩu)
         err = re.sub(r"://[^@]*@", "://***@", f"{type(e).__name__}: {e}")[:400]
         os.environ["BOOT_ERROR"] = err
         print(f"[boot] BOOT_ERROR {err}", flush=True)
+
+
+def _warm_async():
+    """Tính sẵn hộ chiếu + gợi ý cho các tài khoản demo ở luồng nền (chỉ khi WARM_CACHE=1 hoặc trên Vercel),
+    để lần mở trang đầu tiên sau khởi động lạnh lấy ngay từ bộ đệm."""
+    if os.getenv("WARM_CACHE", "1" if os.getenv("VERCEL") else "0") != "1":
+        return
+    import threading
+
+    def run():
+        try:
+            from .seed import PROFILES, demo_email
+            from .models import User
+            from .services import analytics as A, passport as PS
+            with SessionLocal() as db:
+                for k in PROFILES:
+                    u = db.query(User).filter_by(email=demo_email(k)).first()
+                    if not u or not u.business_id:
+                        continue
+                    c = A.ctx(db, u.business_id)
+                    cx = PS.load_ctx(db, u.business_id)
+                    for lang in ("vi", "en"):
+                        PS.cached_core_and_suggest(*c, cx, lang)
+        except Exception as e:
+            print(f"[warm] {type(e).__name__}: {e}", flush=True)
+    threading.Thread(target=run, daemon=True).start()
 
 
 @asynccontextmanager
@@ -108,5 +139,33 @@ async def _security_headers(request: Request, call_next):
     return resp
 
 
+@app.middleware("http")
+async def _etag(request: Request, call_next):
+    """ETag + 304 cho GET công khai có Cache-Control public (không áp cho dữ liệu cần đăng nhập, vốn là no-store)."""
+    resp = await call_next(request)
+    if request.method != "GET" or resp.status_code != 200 or not resp.headers.get("cache-control", "").startswith("public"):
+        return resp
+    import hashlib
+    from fastapi.responses import Response
+    body = b"".join([c async for c in resp.body_iterator])
+    tag = 'W/"' + hashlib.sha1(body).hexdigest()[:20] + '"'
+    hdrs = {k: v for k, v in resp.headers.items() if k.lower() != "content-length"}
+    hdrs["ETag"] = tag
+    if tag in (request.headers.get("if-none-match") or ""):
+        return Response(status_code=304, headers=hdrs)
+    return Response(content=body, status_code=200, headers=hdrs, media_type=resp.media_type)
+
+
+# Nén JSON lớn (giao dịch, hộ chiếu): thêm sau cùng nên bọc ngoài cùng
+from starlette.middleware.gzip import GZipMiddleware  # noqa: E402
+app.add_middleware(GZipMiddleware, minimum_size=1000)
+
 for r in (auth.router, hkd.router, bank.router, public.router, agents.router):
     app.include_router(r, prefix="/api/v1")
+
+
+@app.get("/api/v1/ping", include_in_schema=False)
+def ping():
+    """Đánh thức function, không chạm DB."""
+    from starlette.responses import Response as R
+    return R(content="{\"ok\":true}", media_type="application/json", headers={"Cache-Control": "no-store"})

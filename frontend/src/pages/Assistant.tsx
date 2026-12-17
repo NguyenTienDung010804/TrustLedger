@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
-import { Send, Bot, Info, RotateCcw } from 'lucide-react'
+import Icon3D from '../components/Icon3D'
+import { Send, Info, RotateCcw } from 'lucide-react'
 import { PageTitle } from '../components/ui'
 import { api, ApiError } from '../api'
 import { useT } from '../i18n'
@@ -50,11 +51,11 @@ export default function Assistant() {
       <div className="flex-1 overflow-y-auto space-y-3 pr-1" aria-live="polite" aria-busy={busy}>
         {msgs.map((m, i) => (
           <div key={i} className={`flex gap-2 ${m.role === 'user' ? 'justify-end' : ''}`}>
-            {m.role === 'assistant' && <span className="h-8 w-8 rounded-full bg-primary text-white grid place-items-center shrink-0"><Bot size={16} /></span>}
+            {m.role === 'assistant' && <Icon3D name="assistant" size={34} />}
             <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-sm leading-relaxed ${m.role === 'user' ? 'bg-primary text-white rounded-br-md whitespace-pre-wrap' : 'card rounded-bl-md'}`}>{m.role === 'assistant' ? <Md text={m.content} /> : m.content}</div>
           </div>
         ))}
-        {busy && <div className="flex gap-2"><span className="h-8 w-8 rounded-full bg-primary text-white grid place-items-center shrink-0"><Bot size={16} /></span><div className="card rounded-2xl px-4 py-3 typing flex gap-1" aria-label={ta2.typing}>{[0, 1, 2].map(i => <span key={i} className="h-2 w-2 rounded-full bg-slate-400" />)}</div></div>}
+        {busy && <div className="flex gap-2"><Icon3D name="assistant" size={34} /><div className="card rounded-2xl px-4 py-3 typing flex gap-1" aria-label={ta2.typing}>{[0, 1, 2].map(i => <span key={i} className="h-2 w-2 rounded-full bg-slate-400" />)}</div></div>}
         {notice && <div role="alert" className="rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-sm p-3 flex gap-2"><Info size={16} className="shrink-0 mt-0.5" />{notice}</div>}
         <div ref={end} />
       </div>

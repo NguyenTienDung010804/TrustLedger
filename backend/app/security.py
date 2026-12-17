@@ -35,12 +35,21 @@ SECRET = _load_secret()
 bearer = HTTPBearer(auto_error=False)
 
 
+# bcrypt 10 vòng (~60 ms trên máy chủ, OWASP tối thiểu 10); 12 vòng tốn ~250-700 ms mỗi lần đăng nhập trên serverless
+BCRYPT_ROUNDS = max(10, int(os.getenv("BCRYPT_ROUNDS") or 10))
+
+
 def hash_pw(p: str) -> str:
-    return bcrypt.hashpw(p.encode(), bcrypt.gensalt()).decode()
+    return bcrypt.hashpw(p.encode(), bcrypt.gensalt(BCRYPT_ROUNDS)).decode()
 
 
-# Băm giả để thời gian phản hồi giống nhau khi email không tồn tại (chống dò tài khoản qua thời gian)
-DUMMY_HASH = bcrypt.hashpw(b"trustledger-dummy-password", bcrypt.gensalt()).decode()
+# Băm giả để thời gian phản hồi giống nhau khi email không tồn tại (chống dò tài khoản qua thời gian).
+# Hằng số tạo sẵn (cùng số vòng) để không tốn ~0,3 s băm lúc nạp mô-đun khi khởi động lạnh.
+DUMMY_HASH = "$2b$10$.1QMuqOfRy/929rX6cdcbOkkKzZ32KhYtb7hgI/qdh3T9M.1diGpu"
+
+# Bộ nhớ đệm trong tiến trình cho lần xác minh đúng: khóa = sha256(hash đã lưu + mật khẩu), không lưu mật khẩu.
+# Đổi mật khẩu thì hash đổi nên khóa cũ tự vô hiệu. Đăng nhập lặp lại (tài khoản demo) không tốn bcrypt.
+_VERIFIED: dict[str, bool] = {}
 
 
 def pw_too_long(p: str) -> bool:
@@ -51,7 +60,15 @@ def verify_pw(p: str, h: str) -> bool:
     try:
         if pw_too_long(p):
             return False
-        return bcrypt.checkpw(p.encode(), h.encode())
+        k = hashlib.sha256(h.encode() + b"\x00" + p.encode()).hexdigest()
+        if k in _VERIFIED:
+            return True
+        ok = bcrypt.checkpw(p.encode(), h.encode())
+        if ok and h != DUMMY_HASH:
+            if len(_VERIFIED) > 1000:
+                _VERIFIED.clear()
+            _VERIFIED[k] = True
+        return ok
     except Exception:
         return False
 
