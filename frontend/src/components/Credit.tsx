@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { AlertTriangle, ArrowRight, CheckCircle2, CircleSlash, Download, FileCheck2, Gauge as GaugeIcon, Lightbulb, ShieldAlert, ShieldCheck, ShieldQuestion, TrendingDown, TrendingUp, XCircle } from 'lucide-react'
-import { Card, Grade, Badge, Button, useToast, type Tone } from './ui'
+import { Card, Grade, Badge, Button, useToast, getOrFetch, peekCache, type Tone } from './ui'
 import { api, downloadFile, num, num1, short, vnd } from '../api'
 import { useI18n, useT, type Lang } from '../i18n'
 import { CicBadge, type CicInfo } from './Cic'
@@ -58,7 +58,10 @@ export function useCreditSummary() {
     setState(s => ({ ...s, loading: true }))
     ;(async () => {
       let d: CreditSummary | undefined
-      try { d = await api<CreditSummary>(`/passport/summary?lang=${lang}`, { signal: ac.signal }) }
+      const key = `/passport/summary?lang=${lang}`
+      const hit = peekCache(key) as CreditSummary | undefined
+      if (hit) setState({ data: hit, loading: false })
+      try { d = await getOrFetch<CreditSummary>(key) }
       catch { try { d = await api<CreditSummary>(`/passport?lang=${lang}`, { signal: ac.signal }) } catch (e) { if (alive) setState({ loading: false, error: (e as Error).message }); return } }
       if (d && !d.suggestions?.length) {
         for (const path of [`/passport/suggestions?lang=${lang}`, `/me/passport/suggestions?lang=${lang}`]) {

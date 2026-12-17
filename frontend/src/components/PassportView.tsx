@@ -5,6 +5,7 @@ import MonthlyChart, { type Month } from './MonthlyChart'
 import { api, downloadFile, fdate, fdatetime, fmonthLong, num, num1, num2, pct, short, vnd } from '../api'
 import { useI18n, useT, type Lang } from '../i18n'
 import { CreditSections, IntegrityChip, type CreditSummary } from './Credit'
+import IssueToBank from './IssueToBank'
 import { CicBadge, CicBlock, CicCard } from './Cic'
 
 /* ---------- API types (every new field optional: backend may lag) ---------- */
@@ -335,6 +336,7 @@ export function PassportView({ p, pdfPath, stressPath, monthly, extra, audience 
     <div className="space-y-4">
       <Hero p={p} />
       <Actions p={p} pdfPath={pdfPath} />
+      {audience === 'owner' && <IssueToBank pdfPath={pdfPath} />}
       {extra}
       {audience === 'bank' && (p.integrity || p.status) && <CreditSections p={p} audience="bank" />}
       {audience === 'bank' && showCic && p.cic && <CicBlock cic={p.cic} />}

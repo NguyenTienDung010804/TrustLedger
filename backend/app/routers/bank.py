@@ -4,9 +4,11 @@ from ..db import get_db
 from ..models import Consent, Business, User, AuditLog, Bank, now_utc, iso_z
 from ..security import current_bank
 from ..services import analytics as A
-from .hkd import consent_out, StressIn, SCOPE_VI, LANG_Q, pdf_response
+from .hkd import consent_out, StressIn, SCOPE_VI, LANG_Q, pdf_response, render_copy
 from ..services import passport as PS
 from ..i18n import t
+
+from ..services.integrity import SECTOR_OF_GROUP
 
 router = APIRouter()
 
@@ -38,11 +40,13 @@ def profiles(lang: str = LANG_Q, u: User = Depends(current_bank), db: Session = 
         if b.id in seen:
             continue
         seen.add(b.id)
-        row = {"business_id": b.id, "name": b.name, "industry": t(lang, f"industry.{b.industry_group or 4}"), "score": None, "grade": None,
+        row = {"business_id": b.id, "name": b.name, "industry": t(lang, f"sector.{getattr(b, 'sector', None) or SECTOR_OF_GROUP.get(b.industry_group or 4, 'other')}"),
+               "industry_full": t(lang, f"industry.{b.industry_group or 4}"), "score": None, "grade": None,
                "scopes": c.scopes, "expires_at": iso_z(c.expires_at)}
         if "passport" in c.scopes:
-            p = A.passport(db, b.id)
+            p = A.passport(db, b.id, lang=lang)
             row["score"], row["grade"] = p["score"], p["grade"]
+            row["industry"] = p["business"]["sector_label"]
             row["cic_badge"], row["cic_status"] = p["cic"]["badge"], p["cic"]["status"]
         out.append(row)
         db.add(AuditLog(actor_user_id=u.id, business_id=b.id, action="bank.list_profiles", detail=f"{name} xem danh sách hồ sơ"))
@@ -81,9 +85,8 @@ def bank_stress(bid: int, body: StressIn, u: User = Depends(current_bank), db: S
 
 @router.get("/bank/profiles/{bid}/pdf")
 def bank_pdf(bid: int, request: Request, lang: str = LANG_Q, u: User = Depends(current_bank), db: Session = Depends(get_db)):
-    from ..services import pdf as PDF
     c = active_consent(db, u, bid)
     if "passport" not in c.scopes:
         raise HTTPException(403, "Doanh nghiệp không chia sẻ phạm vi này")
     p = PS.issue(db, bid, A.passport(db, bid, lang=lang), request, u.id, action="bank.passport_pdf")
-    return pdf_response(PDF.render(p, lang, consent_out(c)), p["document"]["id"], lang)
+    return render_copy(db, bid, p, lang, request, u.id, bank_name(db, u), bank_id=u.bank_id, consent=consent_out(c))

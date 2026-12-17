@@ -41,7 +41,7 @@ T = {
         "note.no_matchable": "Không có doanh thu từ tệp/ảnh cần đối chiếu; tiêu chí đối chiếu lấy mức trung tính 50%.",
         "note.discount": "Doanh thu chưa xác minh được tính theo hệ số 0,5 + 0,5 × trọng số bằng chứng khi chấm điểm và tính hạn mức.",
         "note.backdate_na": "Chưa kiểm tra nhập lùi ngày vì hệ thống chưa lưu thời điểm nhập từng giao dịch.",
-        "flag.unexplained_gap": "Doanh thu sổ sách vượt 1,3 lần doanh thu sao kê ở {n} tháng (chênh lệch chưa giải thích).",
+        "flag.unexplained_gap": "Doanh thu sổ sách vượt 1,30 lần tiền vào ngân hàng ở {n} tháng (chênh lệch chưa giải thích).",
         "flag.round_numbers": "Khoản thu số tròn chiếm {pct}% tổng thu (>30%).",
         "flag.window_dressing": "Dấu hiệu làm đẹp số liệu: thu tăng đột biến cuối tháng rồi chi ra trong 3 ngày.",
         "flag.duplicates": "Phát hiện {n} giao dịch có thể bị trùng.",
@@ -58,7 +58,7 @@ T = {
         "legal": ("Tài liệu này do TrustLedger tạo tự động từ dữ liệu do hộ kinh doanh cung cấp và/hoặc kết nối, theo sự đồng ý có thể thu hồi "
                   "của chủ hộ. Tính toàn vẹn của tài liệu có thể kiểm tra bằng mã băm SHA-256 và mã QR tại trang xác minh của TrustLedger. "
                   "Tài liệu chưa được ký bằng chữ ký số của tổ chức cung cấp dịch vụ chứng thực chữ ký số được cấp phép theo Luật Giao dịch "
-                  "điện tử 2023, do đó không thay thế chứng từ gốc, báo cáo tài chính hay hồ sơ thuế. Điểm và hạn mức gợi ý chỉ mang tính "
+                  "điện tử số 20/2023/QH15, do đó không thay thế chứng từ gốc, báo cáo tài chính hay hồ sơ thuế. Điểm và hạn mức gợi ý chỉ mang tính "
                   "tham khảo, không phải cam kết cấp tín dụng; tổ chức tín dụng tự thẩm định theo quy định của Ngân hàng Nhà nước."),
     },
     "en": {
@@ -95,7 +95,7 @@ T = {
         "note.no_matchable": "No file/photo revenue to reconcile; the reconciliation criterion uses a neutral 50%.",
         "note.discount": "Unverified revenue is counted at 0.5 + 0.5 × evidence weight for scoring and limit sizing.",
         "note.backdate_na": "Backdating check not performed: per-transaction entry timestamps are not yet recorded.",
-        "flag.unexplained_gap": "Ledger revenue exceeds 1.3× bank-statement revenue in {n} month(s) (unexplained gap).",
+        "flag.unexplained_gap": "Ledger revenue exceeds 1.30x bank inflow in {n} month(s) (unexplained gap).",
         "flag.round_numbers": "Round-number deposits make up {pct}% of inflows (>30%).",
         "flag.window_dressing": "Possible window dressing: month-end inflow spike followed by an outflow within 3 days.",
         "flag.duplicates": "{n} possibly duplicated transactions detected.",
@@ -112,7 +112,7 @@ T = {
         "legal": ("This document was generated automatically by TrustLedger from data provided and/or connected by the business owner under "
                   "revocable consent. Its integrity can be checked via the SHA-256 hash and QR code on TrustLedger's verification page. It is "
                   "not signed with a digital signature from a licensed certification authority under Vietnam's Law on Electronic Transactions "
-                  "2023, and therefore does not replace original vouchers, financial statements or tax records. The score and suggested limit "
+                  "No. 20/2023/QH15, and therefore does not replace original vouchers, financial statements or tax records. The score and suggested limit "
                   "are indicative only and are not a credit commitment; the lending institution performs its own appraisal under State Bank "
                   "of Vietnam regulations."),
     },
@@ -308,7 +308,7 @@ T["vi"].update({
     "status.ok": "Sẵn sàng chia sẻ", "status.draft": "Bản nháp: cần xác nhận cam kết của chủ hộ",
     "status.building": "Đang xây dựng lịch sử", "status.under_review": "Đang xem xét: chưa hiển thị hạn mức",
     "status.blocked": "Bị chặn: không thể phát hành hạn mức hoặc chia sẻ cho đến khi xử lý cảnh báo nghiêm trọng",
-    "grade.A": "Rất tốt", "grade.B": "Tốt", "grade.C": "Trung bình", "grade.D": "Yếu", "grade.E": "Đang xây dựng lịch sử",
+    "grade.A": "Rất tốt", "grade.B": "Tốt", "grade.C": "Trung bình", "grade.D": "Yếu", "grade.E": "Đang xây dựng lịch sử", "grade.E_score": "Rất yếu",
     "cap.no_data": "Dưới 3 tháng dữ liệu: hạng E (đang xây dựng lịch sử), hạn mức 0.",
     "cap.few_months": "3 đến 5 tháng dữ liệu: hạng tối đa C.", "cap.under_12m": "6 đến 11 tháng dữ liệu: hạng tối đa B.",
     "cap.low_external": "Doanh thu có bằng chứng hạng A/B dưới 30%: hạng tối đa C.",
@@ -318,10 +318,10 @@ T["vi"].update({
     "cap.integrity_review": "Có từ 2 cảnh báo toàn vẹn mức cao: hạng tối đa C, chưa hiển thị hạn mức (đang xem xét).",
     "cap.a_gate": "Hạng A cần điểm ≥ 80, ≥ 12 tháng dữ liệu, ≥ 70% doanh thu hạng A/B và không có cảnh báo mức cao.",
     "cap.knockout": "Điều kiện loại trực tiếp (cảnh báo nghiêm trọng hoặc nợ nhóm 3 trở lên): hạng D, hạn mức 0, không thể chia sẻ.",
-    "limit.simplified": "Đủ điều kiện thẩm định đơn giản (≤ 100 triệu đồng, Thông tư 39/2016) [cần kiểm tra pháp lý]",
-    "pd.label": "Chỉ mang tính tham khảo. Chưa hiệu chỉnh do chưa có dữ liệu vỡ nợ. Không phải xác suất vỡ nợ.",
+    "limit.simplified": "Đủ điều kiện thẩm định đơn giản (≤ 100 triệu đồng, Thông tư 39/2016)",
+    "pd.label": "Hạng xếp thứ tự rủi ro, chưa hiệu chỉnh xác suất vỡ nợ (giai đoạn thí điểm).",
     "lim.1": "Doanh thu tiền mặt có thể không truy vết được.",
-    "lim.2": "TrustLedger không tự truy cập CIC: báo cáo CIC (nếu có) do chủ hộ tự tra cứu và cung cấp hoặc qua đối tác được cấp phép với sự đồng ý của chủ hộ; ngân hàng vẫn phải tra cứu CIC theo Thông tư 11/2021.",
+    "lim.2": "TrustLedger không tự truy cập CIC: báo cáo CIC (nếu có) do chủ hộ tự tra cứu và cung cấp hoặc qua đối tác được cấp phép với sự đồng ý của chủ hộ; ngân hàng vẫn tự tra cứu CIC theo quy định hiện hành.",
     "lim.3": "Chủ hộ có thể có tài khoản chưa khai báo.",
     "lim.4": "Mô hình chưa được kiểm định với dữ liệu vỡ nợ thực tế.",
     "lim.5": "Đây không phải kết luận về phòng chống rửa tiền (AML) hay nhận biết khách hàng (KYC).",
@@ -338,7 +338,7 @@ T["vi"].update({
     "rep.1": "Tôi đã khai báo đầy đủ mọi tài khoản ngân hàng dùng cho hoạt động kinh doanh.",
     "rep.2": "Tôi không có khoản vay nào chưa khai báo.",
     "rep.3": "Tôi đã liệt kê các bên liên quan (người thân, doanh nghiệp liên quan) có giao dịch với hộ kinh doanh.",
-    "rep.4": "Dữ liệu tôi cung cấp là trung thực. Tôi hiểu rằng khai báo gian dối có thể bị truy cứu trách nhiệm hình sự (Điều 174 Bộ luật Hình sự 2015) [cần kiểm tra pháp lý].",
+    "rep.4": "Dữ liệu tôi cung cấp là trung thực. Tôi hiểu rằng khai báo gian dối có thể phải chịu trách nhiệm theo quy định của pháp luật.",
     "err.passport_blocked": "Hộ chiếu đang bị chặn hoặc chưa có cam kết của chủ hộ nên chưa thể chia sẻ.",
 })
 T["en"].update({
@@ -369,7 +369,7 @@ T["en"].update({
     "status.ok": "Ready to share", "status.draft": "Draft: owner representation required",
     "status.building": "Building history", "status.under_review": "Under review: no limit shown",
     "status.blocked": "Blocked: no limit and no sharing until the serious alert is resolved",
-    "grade.A": "Very good", "grade.B": "Good", "grade.C": "Fair", "grade.D": "Weak", "grade.E": "Building history",
+    "grade.A": "Very good", "grade.B": "Good", "grade.C": "Fair", "grade.D": "Weak", "grade.E": "Building history", "grade.E_score": "Very weak",
     "cap.no_data": "Fewer than 3 months of data: grade E (building history), limit 0.",
     "cap.few_months": "3 to 5 months of data: grade capped at C.", "cap.under_12m": "6 to 11 months of data: grade capped at B.",
     "cap.low_external": "Less than 30% of revenue has tier A/B evidence: grade capped at C.",
@@ -379,10 +379,10 @@ T["en"].update({
     "cap.integrity_review": "Two or more high integrity signals: grade capped at C, no limit shown (under review).",
     "cap.a_gate": "Grade A requires S ≥ 80, 12+ months of data, 70%+ tier A/B revenue and no high signals.",
     "cap.knockout": "Knock-out (critical signal or debt group 3 or worse): grade D, limit 0, sharing blocked.",
-    "limit.simplified": "Eligible for simplified appraisal (≤ 100m VND, Circular 39/2016) [legal verify]",
-    "pd.label": "Indicative only. Not calibrated: no default outcomes observed yet. Not a probability of default.",
+    "limit.simplified": "Eligible for simplified appraisal (≤ 100m VND, Circular 39/2016)",
+    "pd.label": "Rank-ordering grade, pilot stage. Not a calibrated probability of default.",
     "lim.1": "Cash sales may not be traceable.",
-    "lim.2": "TrustLedger does not access CIC itself: any CIC report is obtained and supplied by the owner, or by a licensed partner with the owner's consent; the bank must still check CIC under Circular 11/2021.",
+    "lim.2": "TrustLedger does not access CIC itself: any CIC report is obtained and supplied by the owner, or by a licensed partner with the owner's consent; the bank still performs its own CIC check under current rules.",
     "lim.3": "The owner may hold undisclosed accounts.",
     "lim.4": "The model is not validated against defaults.",
     "lim.5": "This is not an AML/KYC determination.",
@@ -399,7 +399,7 @@ T["en"].update({
     "rep.1": "I have disclosed every bank account used for the business.",
     "rep.2": "I have no undisclosed loans.",
     "rep.3": "I have listed related parties (relatives, related businesses) that transact with the business.",
-    "rep.4": "The data I provide is true. I understand that false statements may carry criminal liability (Penal Code 2015 Art. 174) [legal verify].",
+    "rep.4": "The data I provide is true. I understand that false statements may carry liability under Vietnamese law.",
     "err.passport_blocked": "The passport is blocked or the owner representation is missing, so it cannot be shared yet.",
 })
 
@@ -412,7 +412,7 @@ _IG23 = ("CIC_UNDECLARED_DEBT", "Nợ CIC chưa khai báo", "Undeclared debt vs 
 T["vi"].update({"ig.IG23": _IG23[4], "ig.IG23.code": _IG23[0], "ig.IG23.name": _IG23[1], "ig.IG23.owner": _IG23[5]})
 T["en"].update({"ig.IG23": _IG23[3], "ig.IG23.code": _IG23[0], "ig.IG23.name": _IG23[2], "ig.IG23.owner": _IG23[6]})
 T["vi"].update({
-    "rc.P06": "Lịch sử tín dụng CIC tốt (nhóm 1)",
+    "rc.P06": "Báo cáo CIC do chủ hộ tải lên: nhóm 1, không nợ xấu",
     "cap.cic_group2": "Báo cáo CIC có nợ nhóm 2 (cần chú ý): hạng tối đa B.",
     "cic.src.verified": "CIC đã xác thực", "cic.src.self_reported": "CIC do chủ hộ tự nhập",
     "cic.note.group1": "{src}: nợ nhóm 1, không có nợ xấu trong 5 năm. Cộng {bonus} điểm.",
@@ -430,7 +430,7 @@ T["vi"].update({
     "suggest.S17.body": "Báo cáo CIC đã quá 90 ngày nên không còn được tính. Hãy tra cứu lại và tải bản mới.",
 })
 T["en"].update({
-    "rc.P06": "Good CIC credit history (group 1)",
+    "rc.P06": "Owner-uploaded CIC report: group 1, no bad debt",
     "cap.cic_group2": "CIC report shows group 2 debt (special mention): grade capped at B.",
     "cic.src.verified": "CIC verified", "cic.src.self_reported": "CIC self-reported",
     "cic.note.group1": "{src}: debt group 1, no bad debt in 5 years. Adds {bonus} points.",

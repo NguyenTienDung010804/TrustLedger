@@ -15,7 +15,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const done = (r: { access_token: string; user: User }) => {
     clearCache(); setSession(r.access_token, r.user)
     // Fire the home page data + chunk in parallel before the route even mounts
-    if (r.user.role === 'bank') { preload('/bank'); prefetch(`/bank/profiles?lang=${getLang()}`) } else { preload('/app'); prefetch('/dashboard') }
+    if (r.user.role === 'bank') { preload('/bank'); prefetch(`/bank/profiles?lang=${getLang()}`) } else { preload('/app'); prefetch('/dashboard'); prefetch(`/passport/summary?lang=${getLang()}`) }
     setUser(r.user); return r.user
   }
   return (

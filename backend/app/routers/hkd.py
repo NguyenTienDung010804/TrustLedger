@@ -224,6 +224,21 @@ def passport_suggestions(lang: str = LANG_Q, u: User = Depends(current_hkd), db:
     return {"score": p["score"], "grade": p["grade"], "items": sg}
 
 
+@router.get("/passport/issuances")
+def passport_issuances(u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+    """Danh sách các bản sao đã cấp (mới nhất trước) kèm trạng thái xác minh hiện tại của từng bản."""
+    from ..models import PassportIssuance, PassportDocument
+    out = []
+    for iss in (db.query(PassportIssuance).filter(PassportIssuance.business_id == u.business_id)
+                .order_by(PassportIssuance.issued_at.desc(), PassportIssuance.id.desc()).limit(50)):
+        doc = db.get(PassportDocument, iss.document_id)
+        st = "revoked" if iss.revoked else (PS.doc_status(db, doc) if doc else "invalid")
+        out.append({"id": f"{iss.document_id}#{iss.copy_no}", "document_id": iss.document_id, "recipient": iss.recipient,
+                    "copy_no": iss.copy_no, "lang": iss.lang, "issued_at": PS.iso_z(iss.issued_at), "status": st,
+                    "pdf_sha256": iss.pdf_sha256})
+    return out
+
+
 @router.get("/passport/summary")
 def passport_summary(lang: str = LANG_Q, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
     """Bản nhẹ cho màn hình chính: không phát hành tài liệu, không ghi nhật ký."""
@@ -316,11 +331,39 @@ def delete_debt(did: int, u: User = Depends(current_hkd), db: Session = Depends(
     return {"deleted": did}
 
 
-@router.get("/passport/pdf")
-def passport_pdf(request: Request, lang: str = LANG_Q, u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+def render_copy(db, bid, p, lang, request, actor_id, recipient, bank_id=None, consent=None):
+    """Cấp bản sao theo bên nhận, kiểm tra cộng sổ và chuỗi cấm, vẽ PDF rồi lưu SHA-256 của chính tệp PDF."""
     from ..services import pdf as PDF
+    try:
+        PS.assert_footing(p)
+    except PS.FootingError as e:
+        db.rollback()
+        raise HTTPException(409, {"code": "footing_failed", "errors": e.errors,
+                                  "message": "Số liệu hộ chiếu không cộng khớp, chưa thể phát hành PDF"})
+    iss = PS.start_copy(db, bid, p, recipient, request, actor_id, bank_id=bank_id, consent=consent)
+    try:
+        data = PDF.render(p, lang, consent)
+    except (PS.FootingError, PDF.ExportBlocked) as e:
+        db.rollback()
+        raise HTTPException(409, {"code": "export_blocked", "errors": e.errors, "message": "PDF bị chặn phát hành"})
+    PS.finish_copy(db, bid, iss, data, actor_id)
+    r = pdf_response(data, p["document"]["id"], lang)
+    r.headers["X-Copy-No"] = str(iss["copy_no"])
+    r.headers["X-PDF-SHA256"] = iss["pdf_sha256"]
+    r.headers["X-Consent-Id"] = iss["consent_id"]
+    return r
+
+
+@router.get("/passport/pdf")
+def passport_pdf(request: Request, lang: str = LANG_Q, recipient: str = Query("", max_length=120),
+                 u: User = Depends(current_hkd), db: Session = Depends(get_db)):
+    """recipient: tên hoặc mã ngân hàng nhận bản sao; in "Cấp cho: X (bản sao #n)" và watermark, ghi nhận lượt cấp."""
+    from ..models import Bank
     p = PS.issue(db, u.business_id, A.passport(db, u.business_id, lang=lang), request, u.id, action="passport.pdf")
-    return pdf_response(PDF.render(p, lang), p["document"]["id"], lang)
+    bank_id, name = None, recipient.strip()
+    if name.isdigit() and db.get(Bank, int(name)):
+        bank_id, name = int(name), db.get(Bank, int(name)).name
+    return render_copy(db, u.business_id, p, lang, request, u.id, name, bank_id=bank_id)
 
 
 class StressIn(BaseModel):

@@ -410,7 +410,9 @@ def test_passport_pdf_and_verify(client):
     doc = client.get(f"{P}/passport", headers=hkd).json()["document"]
     v = client.get(f"{P}/verify/{doc['id']}").json()
     assert v["valid"] is True and v["sha256"] == doc["sha256"] and v["revoked"] is False and v["grade"]
-    assert "***" in v["business_name_masked"] and set(v) == {"valid", "id", "business_name_masked", "issued_at", "valid_until", "sha256", "grade", "revoked", "expired", "model_version"}
+    assert "***" in v["business_name_masked"] and set(v) == {"valid", "status", "id", "issued_to", "copy_no", "copy_issued_at", "pdf_sha256", "copies_issued",
+                                                 "business_name_masked", "issued_at", "valid_until", "sha256", "grade", "revoked", "expired", "model_version",
+                                                     "methodology_version", "supersedes", "superseded_by"}
     assert v["model_version"] == "TL-SCORE-3.0" and v["expired"] is False
     u = client.get(f"{P}/verify/TL-2026-DEADBEEF").json()
     assert u["valid"] is False

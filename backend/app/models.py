@@ -122,6 +122,37 @@ class PassportDocument(Base):
     prev_id: Mapped[str | None] = mapped_column(String(32), nullable=True)
 
 
+class OwnerConsentRecord(Base):
+    """Bằng chứng chủ hộ đồng ý phát hành bản sao hộ chiếu (thời điểm, phiên bản điều khoản, IP đã băm)."""
+    __tablename__ = "owner_consent_records"
+    id: Mapped[str] = mapped_column(String(24), primary_key=True)
+    business_id: Mapped[int] = mapped_column(ForeignKey("businesses.id"), index=True)
+    at: Mapped[datetime] = mapped_column(DateTime)
+    version: Mapped[str] = mapped_column(String(20))
+    purpose: Mapped[str] = mapped_column(String(200), default="")
+    ip_hash: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    actor_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    bank_consent_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+
+
+class PassportIssuance(Base):
+    """Mỗi bản sao PDF đã cấp cho một bên nhận: số bản sao, SHA-256 của chính tệp PDF, mã đồng ý."""
+    __tablename__ = "passport_issuances"
+    __table_args__ = (Index("ix_piss_doc", "document_id"), Index("ix_piss_sha", "pdf_sha256"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    document_id: Mapped[str] = mapped_column(String(32))
+    business_id: Mapped[int] = mapped_column(ForeignKey("businesses.id"), index=True)
+    recipient: Mapped[str] = mapped_column(String(200), default="")
+    recipient_bank_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    copy_no: Mapped[int] = mapped_column(Integer, default=1)
+    lang: Mapped[str] = mapped_column(String(2), default="vi")
+    pdf_sha256: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    issued_at: Mapped[datetime] = mapped_column(DateTime)
+    actor_user_id: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    consent_id: Mapped[str | None] = mapped_column(String(24), nullable=True)
+    revoked: Mapped[bool] = mapped_column(Boolean, default=False)
+
+
 class DebtDeclaration(Base):
     """Tự khai báo khoản vay hiện có (nhóm nợ theo Thông tư 11/2021/TT-NHNN). lender='' và monthly_payment=0: khai báo không có khoản vay."""
     __tablename__ = "debt_declarations"

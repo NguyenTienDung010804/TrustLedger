@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>TrustLedger Credit Passport, mockup v2</title>
+<style>
+@page{size:A4;margin:0}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Be Vietnam Pro",-apple-system,"Helvetica Neue",Arial,sans-serif;color:#0F1E4A;background:#E8EDF7;font-size:10px;line-height:1.32;font-variant-numeric:tabular-nums}
+.page{width:210mm;height:297mm;margin:0 auto 12px;background:#fff;position:relative;padding:12mm 13mm 16mm;overflow:hidden}
+.page:before{content:"";position:absolute;inset:5mm;border:0.6px solid #C7D5F5;pointer-events:none}
+.vi{display:block;font-size:8px;color:#6B7A99;font-weight:400;letter-spacing:.2px}
+.hdr{display:flex;align-items:center;gap:12px;background:#0F1E4A;color:#fff;margin:-12mm -13mm 0;padding:7mm 13mm 4mm}
+.hdr img{width:40px;height:40px;border-radius:8px;background:#fff;padding:4px}
+.hdr .t{flex:1}
+.hdr h1{font-size:18px;letter-spacing:1.5px;font-weight:700}
+.hdr .t .vi{color:#A9BCEB;font-size:9px}
+.hdr .meta{font-size:8.5px;text-align:right;color:#C9D6F5;line-height:1.55}
+.hdr .meta b{color:#fff}
+.qr{width:64px;height:64px;background:#fff;padding:4px;border-radius:4px}
+.qr div{width:100%;height:100%;background:
+ repeating-linear-gradient(90deg,#0F1E4A 0 3px,transparent 3px 6px),
+ repeating-linear-gradient(0deg,#0F1E4A 0 3px,transparent 3px 7px);opacity:.85;position:relative}
+.qr div:after{content:"QR";position:absolute;inset:18px;background:#fff;color:#2563EB;font-size:9px;font-weight:700;display:grid;place-items:center}
+.strip{background:#2563EB;color:#fff;margin:0 -13mm 3mm;padding:2mm 13mm;font-size:8.5px;display:flex;justify-content:space-between}
+h2{font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:#2563EB;border-bottom:1px solid #DCE5F8;padding-bottom:2px;margin:3mm 0 1.5mm;display:flex;justify-content:space-between;align-items:baseline}
+h2 .vi{display:inline;text-transform:none;letter-spacing:0}
+.grid{display:grid;gap:3mm}
+.id{grid-template-columns:repeat(4,1fr);background:#F4F7FD;padding:3mm;border-radius:4px}
+.id .l{font-size:8px;color:#6B7A99}
+.id .v{font-weight:600;font-size:10px}
+.pend{color:#B45309;font-weight:500;font-size:8.5px}
+.verdict{grid-template-columns:1.05fr 1.3fr 1fr;border:1px solid #C7D5F5;border-radius:6px;padding:3mm;gap:5mm}
+.badge{display:flex;gap:10px;align-items:center}
+.badge .g{width:58px;height:58px;border:3px solid #2563EB;border-radius:8px;display:grid;place-items:center;font-size:34px;font-weight:800;color:#2563EB}
+.badge .lbl{font-weight:700;font-size:12px}
+.scale{display:flex;margin-top:3mm;height:8px;border-radius:2px;overflow:hidden}
+.scale span{flex:1;border-right:1px solid #fff}
+.ticks{display:flex;font-size:8px;color:#6B7A99}
+.ticks span{flex:1;text-align:center}
+.big{font-size:20px;font-weight:700;color:#0F1E4A}
+.small{font-size:8.5px;color:#4A5878}
+.kv{display:flex;justify-content:space-between;border-bottom:1px dotted #DCE5F8;padding:1.2mm 0}
+.kv b{font-weight:600}
+table{width:100%;border-collapse:collapse;font-size:9.5px}
+th{background:#F4F7FD;text-align:left;font-weight:600;padding:1.4mm 2mm;font-size:8.5px;color:#34436B}
+td{padding:1mm 2mm;border-bottom:1px solid #EEF2FA}
+td.n,th.n{text-align:right}
+.two{grid-template-columns:1fr 1fr}
+.fac{font-size:9px;padding:.7mm 0;border-bottom:1px solid #EEF2FA;display:flex;gap:6px}
+.code{font-family:Menlo,monospace;font-size:8.5px;color:#2563EB;min-width:30px;font-weight:600}
+.pm{font-weight:700;width:10px}
+.chg{background:#F4F7FD;border-left:3px solid #2563EB;padding:2mm 3mm;font-size:9.5px}
+.cov td:nth-child(3){width:38%}
+.bar{height:6px;background:#E3EAF9;border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:#2563EB}
+.st{font-size:8.5px;font-weight:600}
+.ok{color:#1D4ED8}.part{color:#B45309}.no{color:#8893AB}
+.ctrl{grid-template-columns:1.3fr 1fr;gap:4mm;margin-top:2.5mm}
+.ctrl table td{font-size:8.5px;padding:1mm 2mm}
+.ctrl table td:first-child{color:#6B7A99;width:44%}
+.seal{border:1.2px dashed #2563EB;border-radius:6px;padding:3mm;font-size:8.5px;color:#34436B;position:relative;background:#F8FAFF}
+.seal .ttl{font-weight:700;color:#0F1E4A;font-size:9.5px;margin-bottom:1mm}
+.seal .plan{position:absolute;top:-7px;right:8px;background:#fff;color:#2563EB;font-size:7.5px;font-weight:700;padding:0 4px;letter-spacing:.5px}
+.foot{position:absolute;left:13mm;right:13mm;bottom:8mm;font-size:7.5px;color:#6B7A99;border-top:1px solid #DCE5F8;padding-top:1.5mm;display:flex;justify-content:space-between;gap:8px}
+.micro{position:absolute;left:13mm;right:13mm;bottom:5.6mm;font-size:4px;color:#B9C7E8;white-space:nowrap;overflow:hidden;letter-spacing:.3px}
+.wm{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%) rotate(-28deg);font-size:46px;font-weight:800;color:rgba(37,99,235,.045);white-space:nowrap;pointer-events:none}
+.summary{font-size:9.8px;background:#F4F7FD;padding:2.5mm 3mm;border-radius:4px}
+.chart{display:flex;align-items:flex-end;gap:5px;height:34mm;border-bottom:1px solid #C7D5F5;padding:0 2mm}
+.chart .m{flex:1;display:flex;gap:1px;align-items:flex-end;height:100%}
+.chart .m i{flex:1;display:block}
+.lg{font-size:8px;color:#4A5878;display:flex;gap:10px;margin-top:1.5mm}
+.lg i{display:inline-block;width:8px;height:8px;margin-right:3px;vertical-align:-1px}
+.months{display:flex;gap:5px;padding:0 2mm;font-size:7.5px;color:#6B7A99}
+.months span{flex:1;text-align:center}
+.flag{font-weight:600;font-size:8.5px}
+</style></head><body>
+
+<!-- PAGE 1 -->
+<section class="page">
+<div class="wm">ISSUED TO: VPBANK · TL-2026-6689A258</div>
+<div class="hdr">
+ <img src="../frontend/public/brand/logo-mark.png" alt="TrustLedger">
+ <div class="t"><h1>CREDIT PASSPORT</h1><span class="vi">HỘ CHIẾU TÍN DỤNG HỘ KINH DOANH · Household business cash-flow evidence report</span></div>
+ <div class="meta">Report ID <b>TL-2026-6689A258</b><br>Version <b>1.0</b> · Issued <b>17 Dec 2026</b><br>Valid until <b>17 Mar 2027</b><br>Page <b>1 / 4</b></div>
+ <div class="qr"><div></div></div>
+</div>
+<div class="strip"><span>Issued to: VPBank, Hanoi Branch (recipient copy #2)</span><span>Methodology TL-HKD v1.3 · Data period 01/2026 to 11/2026 (11 full months)</span></div>
+
+<h2>1 Business identity <span class="vi">Thông tin hộ kinh doanh (theo trường CIC)</span></h2>
+<div class="grid id">
+ <div><div class="l">Business name <span class="vi">Tên hộ kinh doanh</span></div><div class="v">Corner Brew Coffee</div></div>
+ <div><div class="l">Tax code (MST)</div><div class="v">0312345678</div><div class="pend">GDT lookup pending</div></div>
+ <div><div class="l">Industry (VSIC) <span class="vi">Ngành</span></div><div class="v">5630 Beverage service</div></div>
+ <div><div class="l">HKD registration no. <span class="vi">Số ĐKKD</span></div><div class="v">41M8 012345</div></div>
+ <div><div class="l">Owner <span class="vi">Chủ hộ</span></div><div class="v">Daniel T***</div></div>
+ <div><div class="l">CCCD</div><div class="v">079 *** *** 512</div></div>
+ <div><div class="l">Address <span class="vi">Địa chỉ</span></div><div class="v">District 1, HCMC</div></div>
+ <div><div class="l">Operating since <span class="vi">Hoạt động từ</span></div><div class="v">2022 (4 yrs)</div></div>
+</div>
+
+<h2>2 Assessment <span class="vi">Kết luận</span></h2>
+<div class="grid verdict">
+ <div>
+  <div class="badge"><div class="g">B</div><div><div class="lbl">Grade B<br>Low to moderate risk</div><div class="small">Hạng B, rủi ro thấp đến trung bình</div></div></div>
+  <div class="scale"><span style="background:#1E3A8A"></span><span style="background:#2563EB;outline:2px solid #0F1E4A;outline-offset:-2px"></span><span style="background:#60A5FA"></span><span style="background:#BFD3FB"></span><span style="background:#E3EAF9"></span></div>
+  <div class="ticks"><span>A</span><span><b>B</b></span><span>C</span><span>D</span><span>E</span></div>
+  <div class="small" style="margin-top:2mm">Score 89/100. Capped at B: tax code not yet verified with GDT.<br><span class="vi">Điểm 89, giới hạn ở hạng B do MST chưa tra cứu.</span></div>
+ </div>
+ <div>
+  <div class="small">Suggested credit limit <span class="vi">Hạn mức gợi ý (không phải hạn mức được duyệt)</span></div>
+  <div class="big">126,000,000 VND</div>
+  <div class="small">12 months · based on bank-verified net cash flow only · DSCR assumption 1.5x</div>
+  <div style="margin-top:3mm">
+  <div class="kv"><span>Bank-verified revenue (11 mo)</span><b>1,017,400,000</b></div>
+  <div class="kv"><span>DSCR at suggested limit</span><b>3.45x</b></div>
+  </div>
+ </div>
+ <div>
+  <div class="small">Data confidence <span class="vi">Độ tin cậy dữ liệu</span></div>
+  <div class="big" style="font-size:16px">Medium</div>
+  <div class="small">73% of revenue backed by bank statements or e-invoices</div>
+  <div class="bar" style="margin:2mm 0"><i style="width:73%"></i></div>
+  <div class="small">Rank-ordering grade, pilot stage. Not a calibrated probability of default.<span class="vi">Hạng xếp thứ tự rủi ro, chưa hiệu chỉnh PD.</span></div>
+ </div>
+</div>
+
+<h2>3 Key metrics <span class="vi">Chỉ số chính, VND</span></h2>
+<table>
+<tr><th>Metric</th><th class="n">Value</th><th>Source</th><th>Metric</th><th class="n">Value</th><th>Source</th></tr>
+<tr><td>Avg. monthly bank inflow<span class="vi">Tiền vào TK bình quân</span></td><td class="n">92,490,000</td><td class="small">Bank stmt</td><td>Revenue trend 11 mo<span class="vi">Xu hướng</span></td><td class="n">+6.2%</td><td class="small">Bank stmt</td></tr>
+<tr><td>Self-reported revenue (not matched)<span class="vi">Doanh thu tự kê khai</span></td><td class="n">372,235,000</td><td class="small">Ledger, receipts</td><td>Top customer share<span class="vi">Tập trung khách hàng</span></td><td class="n">18%</td><td class="small">Bank stmt</td></tr>
+<tr><td>Net cash flow / month<span class="vi">Dòng tiền ròng</span></td><td class="n">55,811,100</td><td class="small">Bank stmt</td><td>Integrity checks<span class="vi">Kiểm tra toàn vẹn</span></td><td class="n">20 pass · 2 warn · 1 n/a</td><td class="small">See 3.1</td></tr>
+</table>
+
+<div class="grid two" style="margin-top:1mm">
+ <div><h2>4 Top factors <span class="vi">Yếu tố chính</span></h2>
+  <div class="fac"><span class="pm ok">+</span><span class="code">P01</span>Strong debt service coverage (DSCR 3.45x)</div>
+  <div class="fac"><span class="pm ok">+</span><span class="code">P04</span>11 consecutive months of bank inflows</div>
+  <div class="fac"><span class="pm ok">+</span><span class="code">P07</span>Low customer concentration (top 1: 18%)</div>
+  <div class="fac"><span class="pm part">−</span><span class="code">R05</span>Ledger exceeds bank revenue by over 1.3x in 5 of 11 months</div>
+  <div class="fac"><span class="pm part">−</span><span class="code">R09</span>Tax code not yet verified with GDT</div>
+  <div class="fac"><span class="pm part">−</span><span class="code">R12</span>No e-invoices linked</div>
+ </div>
+ <div><h2>5 What would change the grade <span class="vi">Điều kiện đổi hạng</span></h2>
+  <div class="chg"><b>Up to A</b> if the tax code is verified with GDT and at least 50% of revenue matches e-invoices.<span class="vi">Lên A nếu MST được xác minh và ≥50% doanh thu khớp hóa đơn GDT.</span></div>
+  <div class="chg" style="margin-top:2mm;border-color:#B45309"><b>Down to C</b> if monthly bank inflow falls below 60,000,000 for 3 months, or the top customer exceeds 50% of revenue.<span class="vi">Xuống C nếu tiền vào dưới 60 triệu trong 3 tháng hoặc khách lớn nhất vượt 50%.</span></div>
+ </div>
+</div>
+
+<h2>6 Evidence coverage <span class="vi">Độ phủ nguồn dữ liệu</span></h2>
+<table class="cov">
+<tr><th>Source</th><th>Months</th><th>Share of revenue</th><th>Status</th><th>Verification</th></tr>
+<tr><td>Bank statements (PDF)</td><td>11 / 11</td><td><div class="bar"><i style="width:73%"></i></div></td><td class="st ok">Linked</td><td class="small">Balance roll-forward checked</td></tr>
+<tr><td>E-invoices (GDT)</td><td>0 / 11</td><td><div class="bar"><i style="width:0"></i></div></td><td class="st no">Not linked</td><td class="small">Planned: GDT lookup code</td></tr>
+<tr><td>POS export</td><td>11 / 11</td><td><div class="bar"><i style="width:19%"></i></div></td><td class="st part">Partial</td><td class="small">Matched to bank deposits</td></tr>
+<tr><td>Receipts, ledger</td><td>11 / 11</td><td><div class="bar"><i style="width:8%"></i></div></td><td class="st part">Self-reported</td><td class="small">Not used for limit</td></tr>
+<tr><td>CIC report</td><td>1 file</td><td class="small">n/a</td><td class="st part">Owner-uploaded</td><td class="small">Not checked with CIC directly</td></tr>
+</table>
+
+<div class="grid ctrl">
+ <div><table>
+  <tr><td>Report ID / version</td><td>TL-2026-6689A258 / 1.0</td></tr>
+  <tr><td>Data cut-off</td><td>30 Nov 2026</td></tr>
+  <tr><td>Supersedes</td><td>None (first issue)</td></tr>
+  <tr><td>Owner consent ID</td><td>CNS-7F31A2 · OTP confirmed 17 Dec 2026</td></tr>
+  <tr><td>PDF SHA-256</td><td style="font-family:Menlo,monospace;font-size:7.5px">cacef666 7b142907 51d0e2aa 6887e4a9</td></tr>
+ </table></div>
+ <div class="seal"><span class="plan">PLANNED FEATURE</span>
+  <div class="ttl">Digitally signed by TrustLedger JSC via [CA]</div>
+  PAdES-B-LTA signature, organisation certificate, MST [issuer tax code]<br>
+  Trusted timestamp: [licensed TSA] · 17 Dec 2026 09:41 ICT<br>
+  <span class="vi">Ký số bởi Công ty CP TrustLedger qua [CA được cấp phép theo NĐ 23/2025/NĐ-CP]</span>
+ </div>
+</div>
+
+<div class="foot"><span>Not an audit report and not a CIC report. Supplementary evidence for the lender's own appraisal. See 4.3 Scope and limitations.<br>Không phải báo cáo kiểm toán, không phải báo cáo CIC. Bản tiếng Việt là bản gốc.</span><span style="text-align:right;white-space:nowrap">Verify: verify.trustledger.vn/TL-2026-6689A258<br>A copy is valid only when checked online.</span></div>
+<div class="micro">TRUSTLEDGER TL-2026-6689A258 CACEF6667B14290751D0E2AA6887E4A9 TRUSTLEDGER TL-2026-6689A258 CACEF6667B14290751D0E2AA6887E4A9 TRUSTLEDGER TL-2026-6689A258 CACEF6667B14290751D0E2AA6887E4A9 TRUSTLEDGER TL-2026-6689A258 CACEF6667B14290751D0E2AA6887E4A9</div>
+</section>
+
+<!-- PAGE 2 -->
+<section class="page">
+<div class="wm">ISSUED TO: VPBANK · TL-2026-6689A258</div>
+<div class="hdr" style="padding:6mm 13mm 4mm">
+ <img src="../frontend/public/brand/logo-mark.png" alt="" style="width:28px;height:28px">
+ <div class="t"><h1 style="font-size:13px">FINANCIAL EVIDENCE AND RECONCILIATION</h1><span class="vi">Bằng chứng tài chính và đối soát</span></div>
+ <div class="meta">TL-2026-6689A258 · v1.0 · 17 Dec 2026 · Page <b>2 / 4</b></div>
+</div>
+
+<h2 style="margin-top:6mm">Analyst summary <span class="vi">Tóm tắt</span></h2>
+<div class="summary">Corner Brew Coffee shows steady bank inflows over 11 full months with a modest upward trend and no detected loan repayments. Self-reported ledger revenue exceeds bank inflows by over 1.3x in 5 of 11 months; the excess is treated as unverified and excluded from the suggested limit. Suggested condition: lend on bank-verified cash flow only, and request GDT e-invoice linkage before renewal.</div>
+
+<h2>2.1 Monthly revenue by source <span class="vi">Doanh thu theo tháng, triệu VND</span></h2>
+<div class="chart" id="ch"></div>
+<div class="months" id="mo"></div>
+<div class="lg"><span><i style="background:#0F1E4A"></i>Bank inflow</span><span><i style="background:#60A5FA"></i>POS</span><span><i style="background:#C7D5F5"></i>Self-reported ledger</span></div>
+
+<h2>2.2 Reconciliation matrix <span class="vi">Đối soát: ngân hàng, POS, sổ tự ghi</span></h2>
+<table id="rec">
+<tr><th>Month</th><th class="n">Bank inflow</th><th class="n">POS</th><th class="n">Ledger</th><th class="n">Ledger / bank</th><th class="n">POS matched to bank</th><th>Status</th></tr>
+</table>
+<div class="small" style="margin-top:1.5mm">Status rule: Warn if ledger / bank &gt; 1.30x. Matched amount can never exceed bank inflow. All amounts in thousand VND.</div>
+
+<h2>2.3 Cash flow and obligations <span class="vi">Dòng tiền và nghĩa vụ nợ</span></h2>
+<div class="grid two">
+ <div><div class="kv"><span>Bank inflows (11 mo)</span><b>1,017,400,000</b></div><div class="kv"><span>Operating outflows</span><b>403,478,900</b></div><div class="kv"><span>Net cash flow</span><b>613,921,100</b></div></div>
+ <div><div class="kv"><span>Detected loan repayments</span><b>0</b></div><div class="kv"><span>Lowest month-end balance</span><b>18,200,000</b></div><div class="kv"><span>DSCR at suggested limit</span><b>3.45x</b></div></div>
+</div>
+
+<div class="foot"><span>Every figure on this page reconciles to Appendix 4.2 Evidence register (per-file SHA-256). Customer names are withheld.</span><span>verify.trustledger.vn/TL-2026-6689A258</span></div>
+</section>
+
+<script>
+const m=["01","02","03","04","05","06","07","08","09","10","11"];
+const bank=[73.4,80.1,85.2,88.0,90.5,92.7,95.0,97.3,99.8,103.6,131.8];
+const pos=[18.1,19.0,20.4,19.8,21.0,22.3,21.9,23.1,24.0,24.8,26.0];
+const led=[113.2,108.0,112.5,118.0,116.9,121.3,119.8,126.1,124.5,128.0,121.0];
+const mx=135,ch=document.getElementById('ch'),mo=document.getElementById('mo'),rec=document.getElementById('rec');
+m.forEach((x,i)=>{
+ ch.insertAdjacentHTML('beforeend',`<div class="m"><i style="height:${bank[i]/mx*100}%;background:#0F1E4A"></i><i style="height:${pos[i]/mx*100}%;background:#60A5FA"></i><i style="height:${led[i]/mx*100}%;background:#C7D5F5"></i></div>`);
+ mo.insertAdjacentHTML('beforeend',`<span>2026-${x}</span>`);
+ const r=led[i]/bank[i],w=r>1.3,f=n=>(n*1000).toLocaleString('en-US',{maximumFractionDigits:0});
+ rec.insertAdjacentHTML('beforeend',`<tr><td>2026-${x}</td><td class="n">${f(bank[i])}</td><td class="n">${f(pos[i])}</td><td class="n">${f(led[i])}</td><td class="n">${r.toFixed(2)}x</td><td class="n">${f(pos[i]*0.94)}</td><td class="flag ${w?'part':'ok'}">${w?'Warn':'OK'}</td></tr>`);
+});
+</script>
+</body></html>

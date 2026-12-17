@@ -33,6 +33,12 @@ export function prefetch(path: string) {
   const p = api(path).then(d => { cache.set(path, d); return d }).catch(() => undefined).finally(() => inflight.delete(path))
   inflight.set(path, p)
 }
+export function getOrFetch<T>(path: string): Promise<T> {
+  if (cache.has(path)) return Promise.resolve(cache.get(path) as T)
+  prefetch(path)
+  return (inflight.get(path) as Promise<T | undefined>).then(d => d === undefined ? api<T>(path).then(x => { cache.set(path, x); return x }) : d)
+}
+export const peekCache = (path: string) => cache.get(path)
 export const invalidate = (prefix = '') => { for (const k of [...cache.keys()]) if (k.startsWith(prefix)) cache.delete(k) }
 export const clearCache = () => cache.clear()
 

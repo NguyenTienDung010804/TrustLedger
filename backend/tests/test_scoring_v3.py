@@ -136,7 +136,7 @@ def test_evidence_tier_rules():
 def test_build_core_formula_and_pd_band():
     p = PS.build_core(base(400), TODAY, ctx(), "en")
     assert p["score"] == round((0.65 * p["financial_score"] + 0.35 * p["evidence_score"]) * (0.6 + 0.4 * p["integrity_I"]))
-    assert p["pd_band"]["calibrated"] is False and "Not a probability of default" in p["pd_band"]["label"]
+    assert p["pd_band"]["calibrated"] is False and "Not a calibrated probability of default" in p["pd_band"]["label"]
     assert len(p["params_hash"]) == 64 and p["params_hash"] == PS.params_hash()
     assert sum(x["weight_pct"] for x in p["pillars"][:5]) == 100
     lc = p["limit_calc"]
@@ -174,7 +174,7 @@ def test_seed_profiles(seeded):
     assert cafe["grade"] in "AB" and cafe["integrity_I"] == 1.0 and cafe["status"] == "ok"
     assert ns["grade"] == "C" and "under_12m" in ns["evidence"]["cap_keys"]
     assert {"IG01", "IG04", "IG09", "IG12", "IG16"} <= {s["id"] for s in fr["integrity"]["signals"]}
-    assert fr["integrity_I"] == 0 and fr["grade"] == "D" and fr["suggested_limit"] == 0 and fr["status"] == "blocked"
+    assert fr["integrity_I"] == 0 and fr["grade"] == ("D" if fr["score"] >= 35 else "E") and fr["suggested_limit"] == 0 and fr["status"] == "blocked"
     assert tp["status"] == "building" and "few_months" in tp["evidence"]["cap_keys"]
     assert ORDER.index(cafe["grade"]) < ORDER.index(ns["grade"]) < ORDER.index(tp["grade"])
     assert len(fr["integrity"]["checks"]) == 23
