@@ -117,17 +117,17 @@ export default function Landing() {
         <Section id="tinh-nang" eyebrow={l.features} title={l.featTitle} className="bg-slate-50/60">
           <div className="grid md:grid-cols-3 gap-4 md:auto-rows-[minmax(220px,auto)]">
             <div className="card p-6 md:col-span-2 flex flex-col md:flex-row gap-6 overflow-hidden">
-              <div className="flex-1"><span className="h-10 w-10 rounded-xl bg-blue-50 text-primary grid place-items-center"><BookOpen size={20} /></span><h3 className="mt-4 text-lg font-semibold text-deep">{l.f1t}</h3><p className="mt-2 text-sm text-slate-600">{l.f1d}</p></div>
+              <div className="flex-1"><img src="/brand/icons/evidence.webp" alt="" aria-hidden="true" width={56} height={56} loading="lazy" decoding="async" className="h-14 w-14 object-contain" /><h3 className="mt-4 text-lg font-semibold text-deep">{l.f1t}</h3><p className="mt-2 text-sm text-slate-600">{l.f1d}</p></div>
               <div className="flex-1 rounded-2xl bg-slate-50 ring-1 ring-slate-200 p-3 text-xs space-y-2" aria-hidden>
                 {([[1.5e6, 'text-emerald-700'], [-450e3, 'text-rose-700'], [2.3e6, 'text-emerald-700'], [-3e6, 'text-rose-700']] as [number, string][]).map(([v, c], i) => (
                   <div key={i} className="flex items-center justify-between rounded-lg bg-white px-3 py-2 ring-1 ring-slate-100"><span className="text-slate-700">{l.f1rows[i]}</span><span className={`font-semibold tabular-nums ${c}`}>{v > 0 ? '+' : '−'}{vnd(Math.abs(v))}</span></div>
                 ))}
               </div>
             </div>
-            <div className="card p-6"><span className="h-10 w-10 rounded-xl bg-cyan-50 text-cyan-700 grid place-items-center"><Camera size={20} /></span><h3 className="mt-4 text-lg font-semibold text-deep">{l.f2t}</h3><p className="mt-2 text-sm text-slate-600">{l.f2d}</p></div>
-            <div className="card p-6"><span className="h-10 w-10 rounded-xl bg-violet-50 text-violet-700 grid place-items-center"><Bot size={20} /></span><h3 className="mt-4 text-lg font-semibold text-deep">{l.f3t}</h3><p className="mt-2 text-sm text-slate-600">{l.f3d}</p></div>
+            <div className="card p-6"><img src="/brand/icons/receipt.webp" alt="" aria-hidden="true" width={56} height={56} loading="lazy" decoding="async" className="h-14 w-14 object-contain" /><h3 className="mt-4 text-lg font-semibold text-deep">{l.f2t}</h3><p className="mt-2 text-sm text-slate-600">{l.f2d}</p></div>
+            <div className="card p-6"><img src="/brand/icons/assistant.webp" alt="" aria-hidden="true" width={56} height={56} loading="lazy" decoding="async" className="h-14 w-14 object-contain" /><h3 className="mt-4 text-lg font-semibold text-deep">{l.f3t}</h3><p className="mt-2 text-sm text-slate-600">{l.f3d}</p></div>
             <div className="card p-6 md:col-span-2 flex flex-col md:flex-row gap-6 items-center">
-              <div className="flex-1"><span className="h-10 w-10 rounded-xl bg-emerald-50 text-emerald-700 grid place-items-center"><ShieldCheck size={20} /></span><h3 className="mt-4 text-lg font-semibold text-deep">{l.f4t}</h3><p className="mt-2 text-sm text-slate-600">{l.f4d}</p></div>
+              <div className="flex-1"><img src="/brand/icons/passport.webp" alt="" aria-hidden="true" width={56} height={56} loading="lazy" decoding="async" className="h-14 w-14 object-contain" /><h3 className="mt-4 text-lg font-semibold text-deep">{l.f4t}</h3><p className="mt-2 text-sm text-slate-600">{l.f4d}</p></div>
               <div className="flex-1 w-full rounded-2xl bg-slate-50 ring-1 ring-slate-200 p-4" aria-hidden>
                 {[86, 72, 91].map((v, i) => (
                   <div key={i} className="mb-3 last:mb-0"><div className="flex justify-between text-xs"><span className="text-slate-700">{l.f4bars[i]}</span><span className="text-slate-500 tabular-nums">{v}</span></div><div className="h-2 mt-1 rounded-full bg-slate-200"><div className="h-full rounded-full bg-primary" style={{ width: `${v}%` }} /></div></div>
