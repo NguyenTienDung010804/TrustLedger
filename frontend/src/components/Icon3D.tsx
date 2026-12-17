@@ -5,7 +5,7 @@ export type Icon3DName =
 
 export default function Icon3D({ name, size = 40, className = '' }: { name: Icon3DName; size?: number; className?: string }) {
   return (
-    <img src={`/brand/icons/${name}.webp`} width={size} height={size} alt="" aria-hidden loading="lazy" decoding="async" draggable={false}
+    <img src={`/brand/icons/${name}.webp`} width={size} height={size} alt="" aria-hidden loading="eager" decoding="async" draggable={false}
       className={`object-contain shrink-0 select-none ${className}`} style={{ width: size, height: size }} />
   )
 }
